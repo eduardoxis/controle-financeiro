@@ -1,0 +1,95 @@
+# Controle Financeiro
+
+Sistema de gestão financeira full stack, feito com **HTML5, CSS3 e JavaScript puro (Vanilla JS)**, usando **Firebase** (Authentication + Firestore) como backend e pronto para deploy na **Vercel**. Sem frameworks, sem bibliotecas pesadas.
+
+Duas planilhas independentes ("mini Excel" online):
+- **Fazenda Boa Vista** — Data | Produto/Serviço | Valor
+- **Lacerda** — Data | Descrição | Valor
+
+Cada uma com: adicionar, editar, excluir, pesquisar, ordenar, paginação, total geral automático, importação e exportação de Excel/CSV, tudo em tempo real (`onSnapshot`).
+
+---
+
+## 1. Criar o projeto no Firebase
+
+1. Acesse [console.firebase.google.com](https://console.firebase.google.com/) e crie um novo projeto (gratuito, plano Spark).
+2. Vá em **Build > Authentication > Sign-in method** e ative o provedor **E-mail/senha**.
+3. Vá em **Build > Firestore Database** e clique em **Criar banco de dados** (modo produção).
+4. Em **Regras**, cole o conteúdo do arquivo `firestore.rules` deste projeto e publique.
+5. Em **Configurações do projeto > Geral**, role até "Seus aplicativos", clique no ícone `</>` (Web), registre o app e copie o objeto `firebaseConfig`.
+6. Cole essas credenciais em `js/firebase/firebase.js`, substituindo os valores `"SUA_API_KEY"`, `"SEU_PROJETO"`, etc.
+
+> Firebase Hosting **não** é utilizado neste projeto — o deploy é feito na Vercel.
+
+---
+
+## 2. Criar o primeiro usuário ADM
+
+Como o cadastro de novos usuários dentro do sistema só pode ser feito por um ADM, o primeiro usuário precisa ser criado manualmente:
+
+1. No **Console do Firebase > Authentication > Users**, clique em "Adicionar usuário" e crie um e-mail/senha.
+2. Copie o **UID** gerado para esse usuário.
+3. No **Firestore Database**, crie manualmente a coleção `users` com um documento cujo **ID do documento seja esse UID**, com os campos:
+   ```
+   nome: "Seu Nome"
+   email: "seuemail@exemplo.com"
+   cargo: "adm"
+   criadoEm: (timestamp atual)
+   ```
+4. Pronto — esse usuário já pode logar no sistema como Administrador e cadastrar os demais usuários pela tela **Usuários**.
+
+---
+
+## 3. Rodar localmente
+
+Como o projeto usa módulos ES (`import`/`export`), ele precisa ser servido por um servidor HTTP (não abra o `index.html` direto com `file://`).
+
+Qualquer servidor estático funciona, por exemplo:
+
+```bash
+npx serve .
+# ou
+python -m http.server 8080
+```
+
+Depois acesse `http://localhost:8080/pages/login.html`.
+
+---
+
+## 4. Deploy na Vercel (gratuito)
+
+1. Crie uma conta em [vercel.com](https://vercel.com/) (pode usar login do GitHub).
+2. Suba este projeto para um repositório no GitHub.
+3. Na Vercel, clique em **Add New > Project**, importe o repositório.
+4. Como é um site estático (sem build), deixe o **Framework Preset** como "Other" e o **Build Command**/**Output Directory** em branco.
+5. Clique em **Deploy**. O `vercel.json` já está configurado para servir os arquivos estáticos corretamente.
+
+---
+
+## 5. Estrutura do projeto
+
+```
+ControleFinanceiro/
+├── assets/              -> ícones, logo, imagens
+├── css/                 -> estilos (global, login, dashboard, modal, sidebar, table, responsive)
+├── js/
+│   ├── firebase/         -> firebase.js, auth.js, firestore.js
+│   ├── modules/          -> login.js, dashboard.js, fazenda.js, lacerda.js, excel.js, import.js, export.js, users.js
+│   ├── services/         -> calculations.js, ui.js, sheetFactory.js (motor do mini Excel, reaproveitado por fazenda/lacerda)
+│   ├── utils/             -> format.js, validation.js
+│   └── app.js             -> ponto de entrada do dashboard (SPA por hash)
+├── pages/                -> login.html
+├── index.html             -> dashboard principal (exige login)
+├── firebase.json / firestore.rules / firestore.indexes.json
+├── vercel.json
+└── README.md
+```
+
+---
+
+## 6. Cargos de usuário
+
+- **ADM**: acesso total — visualiza, edita e exclui qualquer registro, cadastra usuários, altera cargos, importa/exporta planilhas.
+- **USER**: visualiza tudo, adiciona registros, só edita/exclui os próprios registros; não pode gerenciar usuários nem cargos.
+
+As regras de segurança do Firestore (`firestore.rules`) aplicam essas mesmas restrições no backend, então mesmo alterando o código do front-end um usuário comum não consegue burlar as permissões.

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Controle Financeiro</title>
+  <link rel="stylesheet" href="css/global.css" />
+  <link rel="stylesheet" href="css/sidebar.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/table.css" />
+  <link rel="stylesheet" href="css/modal.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <!-- SheetJS (gratuito) para importação/exportação de Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo-box">CF</div>
+        <div class="brand-text">
+          <strong>Controle Financeiro</strong>
+          <span>SISTEMA DE GESTÃO</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="#dashboard" class="nav-item active" data-pagina="dashboard"><span class="icon">🏠</span> Dashboard</a>
+        <a href="#fazenda" class="nav-item" data-pagina="fazenda"><span class="icon">📄</span> Fazenda Boa Vista</a>
+        <a href="#lacerda" class="nav-item" data-pagina="lacerda"><span class="icon">📄</span> Lacerda</a>
+        <a href="#usuarios" class="nav-item" data-pagina="usuarios" data-somente-adm><span class="icon">👥</span> Usuários</a>
+        <a href="#configuracoes" class="nav-item" data-pagina="configuracoes"><span class="icon">⚙</span> Configurações</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar" id="user-avatar">U</div>
+          <div class="user-info">
+            <strong id="user-nome">Usuário</strong>
+            <span id="user-cargo">Usuário</span>
+          </div>
+        </div>
+        <button class="sidebar-logout" id="btn-sair">🚪 Sair</button>
+      </div>
+    </aside>
+
+    <div class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger-btn" id="hamburger-btn">☰</button>
+          <h1 class="topbar-title" id="topbar-titulo">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="topbar-icon-btn" title="Notificações">🔔</button>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <div class="page-view" id="view-dashboard">
+          <div class="page-header">
+            <h1>Dashboard</h1>
+            <p>Visão geral dos lançamentos financeiros.</p>
+          </div>
+          <div id="dashboard-container"></div>
+        </div>
+
+        <div class="page-view hidden" id="view-fazenda">
+          <div class="page-header">
+            <h1>Fazenda Boa Vista</h1>
+            <p>Gerencie os lançamentos desta planilha.</p>
+          </div>
+          <div id="fazenda-container"></div>
+        </div>
+
+        <div class="page-view hidden" id="view-lacerda">
+          <div class="page-header">
+            <h1>Lacerda</h1>
+            <p>Gerencie os lançamentos desta planilha.</p>
+          </div>
+          <div id="lacerda-container"></div>
+        </div>
+
+        <div class="page-view hidden" id="view-usuarios">
+          <div class="page-header">
+            <h1>Usuários</h1>
+            <p>Cadastre usuários e gerencie os cargos de acesso.</p>
+          </div>
+          <div id="usuarios-container"></div>
+        </div>
+
+        <div class="page-view hidden" id="view-configuracoes">
+          <div class="page-header">
+            <h1>Configurações</h1>
+            <p>Preferências do sistema.</p>
+          </div>
+          <div class="card">
+            <p class="text-muted">Em breve novas configurações estarão disponíveis por aqui.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

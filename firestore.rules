@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// ============================================
+// Regras de segurança do Firestore
+// Cole este conteúdo em: Console Firebase > Firestore Database > Regras
+// ============================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function estaLogado() {
+      return request.auth != null;
+    }
+
+    function ehAdm() {
+      return estaLogado() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.cargo == "adm";
+    }
+
+    function ehDono(recurso) {
+      return estaLogado() && recurso.data.criadoPor == request.auth.uid;
+    }
+
+    // Perfis de usuário
+    match /users/{userId} {
+      allow read: if estaLogado();
+      allow create: if estaLogado(); // criação ocorre junto do cadastro (Authentication)
+      // Somente ADM pode alterar cargo ou excluir usuários.
+      // Um usuário comum só pode atualizar campos do próprio perfil, exceto "cargo".
+      allow update: if ehAdm() ||
+        (estaLogado() && request.auth.uid == userId &&
+         request.resource.data.cargo == resource.data.cargo);
+      allow delete: if ehAdm();
+    }
+
+    // Planilha Fazenda Boa Vista
+    match /fazendaBoaVista/{docId} {
+      allow read: if estaLogado();
+      allow create: if estaLogado();
+      allow update: if ehAdm() || ehDono(resource);
+      allow delete: if ehAdm() || ehDono(resource);
+    }
+
+    // Planilha Lacerda
+    match /lacerda/{docId} {
+      allow read: if estaLogado();
+      allow create: if estaLogado();
+      allow update: if ehAdm() || ehDono(resource);
+      allow delete: if ehAdm() || ehDono(resource);
+    }
+  }
+}

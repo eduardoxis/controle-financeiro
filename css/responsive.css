@@ -1,0 +1,51 @@
+/* ============================================
+   RESPONSIVE.CSS - Ajustes para tablet e celular
+   ============================================ */
+
+@media (max-width: 1024px) {
+  .stats-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-lg);
+  }
+  .sidebar-overlay.show { display: block; }
+
+  .main-content { margin-left: 0; }
+
+  .hamburger-btn { display: flex; }
+}
+
+@media (max-width: 640px) {
+  .page-content { padding: 16px; }
+  .topbar { padding: 0 16px; }
+  .topbar-title { font-size: 17px; }
+  .page-header h1 { font-size: 21px; }
+
+  .toolbar-row { flex-direction: column; align-items: stretch; }
+  .toolbar-row .date-field { min-width: 0; }
+
+  .table-card-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .table-card-header .flex { flex-wrap: wrap; }
+
+  .modal-box { max-width: 100%; }
+
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-card { padding: 14px; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .stat-card .stat-value { font-size: 18px; }
+
+  .login-form-side { padding: 24px; }
+}
+
+@media (max-width: 400px) {
+  .stats-grid { grid-template-columns: 1fr; }
+}

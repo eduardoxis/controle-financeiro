@@ -1,0 +1,77 @@
+/* ============================================
+   LOGIN.CSS
+   ============================================ */
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  background: var(--color-sidebar-bg);
+}
+
+.login-side {
+  flex: 1;
+  background: linear-gradient(160deg, var(--color-sidebar-bg) 0%, var(--color-primary-dark) 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 60px;
+}
+
+.login-side .logo-box-lg {
+  width: 60px; height: 60px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary-dark));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800;
+  font-size: 24px;
+  margin-bottom: 24px;
+}
+
+.login-side h1 { font-size: 32px; margin-bottom: 12px; }
+.login-side p { color: var(--color-sidebar-text); max-width: 380px; line-height: 1.6; }
+
+.login-side .login-feature {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  color: #e5e9f7;
+  font-size: 14px;
+}
+
+.login-form-side {
+  width: 460px;
+  background: var(--color-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.login-form-wrapper { width: 100%; max-width: 340px; }
+.login-form-wrapper h2 { font-size: 24px; margin-bottom: 6px; }
+.login-form-wrapper .subtitle { color: var(--color-text-muted); margin-bottom: 28px; }
+
+.login-form-wrapper .btn-primary {
+  width: 100%;
+  justify-content: center;
+  padding: 12px;
+  margin-top: 8px;
+}
+
+.login-error {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  margin-bottom: 16px;
+  display: none;
+}
+.login-error.show { display: block; }
+
+@media (max-width: 900px) {
+  .login-side { display: none; }
+  .login-form-side { width: 100%; }
+}

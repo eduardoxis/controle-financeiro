@@ -1,0 +1,128 @@
+/* ============================================
+   TABLE.CSS - Mini Excel / tabelas estilo ERP
+   ============================================ */
+
+.table-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.table-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+.table-card-header h3 { font-size: 16px; }
+
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+}
+
+table.data-table thead th {
+  background: var(--color-sidebar-bg);
+  color: #fff;
+  text-align: left;
+  padding: 13px 20px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+table.data-table thead th .sort-icon { margin-left: 6px; opacity: .6; font-size: 10px; }
+table.data-table thead th.col-valor,
+table.data-table td.col-valor { text-align: right; }
+table.data-table thead th.col-acoes,
+table.data-table td.col-acoes { text-align: center; }
+
+table.data-table tbody tr {
+  border-bottom: 1px solid var(--color-border);
+  transition: background 0.15s ease;
+}
+table.data-table tbody tr:nth-child(even) { background: #fafbfd; }
+table.data-table tbody tr:hover { background: var(--color-primary-bg); }
+
+table.data-table td {
+  padding: 13px 20px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+table.data-table td.col-valor { font-weight: 700; font-variant-numeric: tabular-nums; }
+table.data-table td.editable-cell:hover { background: #fff; box-shadow: inset 0 0 0 1px var(--color-primary-light); border-radius: 4px; cursor: text; }
+
+table.data-table tfoot td {
+  background: var(--color-sidebar-bg);
+  color: #fff;
+  padding: 16px 20px;
+  font-weight: 800;
+  font-size: 14px;
+}
+table.data-table tfoot .total-value { font-size: 18px; }
+
+.row-actions { display: inline-flex; gap: 6px; }
+
+.table-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-top: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pagination { display: flex; align-items: center; gap: 6px; }
+.pagination button {
+  min-width: 34px; height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-weight: 600;
+  font-size: 13px;
+}
+.pagination button.active { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+.pagination button:hover:not(.active):not(:disabled) { background: var(--color-bg); }
+.pagination button:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Responsivo: transforma linhas em cards no celular */
+@media (max-width: 640px) {
+  table.data-table thead { display: none; }
+  table.data-table, table.data-table tbody, table.data-table tr, table.data-table td {
+    display: block;
+    width: 100%;
+  }
+  table.data-table tbody tr {
+    padding: 14px 16px;
+    border-bottom: 8px solid var(--color-bg);
+  }
+  table.data-table td {
+    white-space: normal;
+    padding: 6px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  table.data-table td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    color: var(--color-text-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  table.data-table tfoot td { display: flex; justify-content: space-between; }
+}
