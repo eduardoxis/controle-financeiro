@@ -11,12 +11,20 @@ import { toast, confirmar, loading } from "../services/ui.js";
  * Converte as linhas cruas do Excel para o formato do registro da coleção.
  * camposMap define como mapear as colunas da planilha (ex.: { "Data": "data", "Produto": "produto", "Valor": "valor" })
  */
+function encontrarColuna(linha, colunaOrigem) {
+  if (linha[colunaOrigem] !== undefined) return linha[colunaOrigem];
+  // fallback: aceita "Produto / Serviço" <-> "Serviço" (planilhas antigas/novas)
+  if (colunaOrigem === "Produto / Serviço" && linha["Serviço"] !== undefined) return linha["Serviço"];
+  if (colunaOrigem === "Serviço" && linha["Produto / Serviço"] !== undefined) return linha["Produto / Serviço"];
+  return undefined;
+}
+
 function mapearLinhas(linhas, camposMap) {
   return linhas
     .map((linha) => {
       const registro = {};
       for (const [colunaOrigem, campoDestino] of Object.entries(camposMap)) {
-        let valor = linha[colunaOrigem];
+        let valor = encontrarColuna(linha, colunaOrigem);
         if (campoDestino === "data") valor = paraDataISO(valor);
         if (campoDestino === "valor") valor = Number(String(valor).replace(",", ".")) || 0;
         registro[campoDestino] = valor ?? "";
