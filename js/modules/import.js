@@ -11,11 +11,34 @@ import { toast, confirmar, loading } from "../services/ui.js";
  * Converte as linhas cruas do Excel para o formato do registro da coleção.
  * camposMap define como mapear as colunas da planilha (ex.: { "Data": "data", "Produto": "produto", "Valor": "valor" })
  */
+function normalizarNomeColuna(nome) {
+  return String(nome)
+    .trim()
+    .toLowerCase()
+    .replace(/\s*\/\s*/g, "/") // "Produto / Serviço" -> "produto/serviço"
+    .replace(/\s+/g, " ");
+}
+
 function encontrarColuna(linha, colunaOrigem) {
   if (linha[colunaOrigem] !== undefined) return linha[colunaOrigem];
-  // fallback: aceita "Produto / Serviço" <-> "Serviço" (planilhas antigas/novas)
-  if (colunaOrigem === "Produto / Serviço" && linha["Serviço"] !== undefined) return linha["Serviço"];
-  if (colunaOrigem === "Serviço" && linha["Produto / Serviço"] !== undefined) return linha["Produto / Serviço"];
+
+  const alvo = normalizarNomeColuna(colunaOrigem);
+  for (const chave of Object.keys(linha)) {
+    if (normalizarNomeColuna(chave) === alvo) return linha[chave];
+  }
+
+  // fallback extra: aceita "Produto/Serviço" <-> "Serviço" isoladamente
+  if (alvo === "produto/serviço") {
+    for (const chave of Object.keys(linha)) {
+      if (normalizarNomeColuna(chave) === "serviço" || normalizarNomeColuna(chave) === "produto") return linha[chave];
+    }
+  }
+  if (alvo === "serviço") {
+    for (const chave of Object.keys(linha)) {
+      if (normalizarNomeColuna(chave) === "produto/serviço") return linha[chave];
+    }
+  }
+
   return undefined;
 }
 
