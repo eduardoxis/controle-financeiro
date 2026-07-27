@@ -7,7 +7,7 @@ import { escutarColecao, adicionarRegistro, atualizarRegistro, excluirRegistro }
 import { calcularTotal, filtrarRegistros, ordenarRegistros, paginar, totalPaginas } from "./calculations.js";
 import { formatarMoeda, formatarData, hojeISO, parseValorMoeda } from "../utils/format.js";
 import { validarRegistro } from "../utils/validation.js";
-import { toast, confirmar, abrirModal, fecharModal, loading } from "./ui.js";
+import { toast, confirmar, loading } from "./ui.js";
 import { importarArquivo } from "../modules/import.js";
 import { exportarRegistrosExcel, exportarRegistrosCSV } from "../modules/export.js";
 
@@ -38,6 +38,8 @@ export function criarPlanilha(config) {
     ordenacao: { campo: "data", direcao: "desc" },
     paginaAtual: 1,
     carregando: true,
+    linhaNova: null, // { data, [campoDescricao], valor } enquanto ainda não foi salva
+    salvando: new Set(), // ids (ou "nova") em processo de salvamento
   };
 
   const container = document.getElementById(containerId);
@@ -163,7 +165,7 @@ export function criarPlanilha(config) {
       });
     });
 
-    $(`${containerId}-btn-add`).addEventListener("click", () => abrirModalRegistro());
+    $(`${containerId}-btn-add`).addEventListener("click", () => adicionarLinhaNova());
 
     $(`${containerId}-btn-import`).addEventListener("click", () => $(`${containerId}-input-import`).click());
     $(`${containerId}-input-import`).addEventListener("change", async (e) => {
@@ -217,28 +219,81 @@ export function criarPlanilha(config) {
 
     const podeEditarTudo = usuario.perfil?.cargo === "adm";
 
-    tbody.innerHTML = pagina
-      .map((r) => {
-        const podeEditar = podeEditarTudo || r.criadoPor === usuario.uid;
-        return `
-        <tr>
-          <td data-label="Data">${formatarData(r.data)}</td>
-          <td data-label="${rotuloDescricao}">${escapeHtml(r[campoDescricao] || "")}</td>
-          <td data-label="Valor" class="col-valor">${formatarMoeda(r.valor)}</td>
+    const linhaNovaHtml = estado.linhaNova
+      ? `
+        <tr class="linha-nova" data-nova="1">
+          <td data-label="Data"><input type="date" class="cell-input" data-campo="data" value="${estado.linhaNova.data || hojeISO()}" /></td>
+          <td data-label="${rotuloDescricao}"><input type="text" class="cell-input" data-campo="${campoDescricao}" placeholder="Digite aqui..." value="${escapeHtml(estado.linhaNova[campoDescricao] || "")}" /></td>
+          <td data-label="Valor" class="col-valor"><input type="text" class="cell-input cell-input-valor" data-campo="valor" placeholder="0,00" value="${estado.linhaNova.valor || ""}" /></td>
           <td data-label="Ações" class="col-acoes">
             <div class="row-actions">
-              <button class="btn-icon" title="Editar" data-editar="${r.id}" ${podeEditar ? "" : "disabled"}>✏️</button>
-              <button class="btn-icon" title="Excluir" data-excluir="${r.id}" ${podeEditar ? "" : "disabled"}>🗑️</button>
+              <button class="btn-icon" title="Salvar" data-salvar-nova>💾</button>
+              <button class="btn-icon" title="Cancelar" data-cancelar-nova>✕</button>
+            </div>
+          </td>
+        </tr>`
+      : "";
+
+    tbody.innerHTML = linhaNovaHtml + pagina
+      .map((r) => {
+        const podeEditar = podeEditarTudo || r.criadoPor === usuario.uid;
+        if (!podeEditar) {
+          return `
+          <tr data-id="${r.id}">
+            <td data-label="Data">${formatarData(r.data)}</td>
+            <td data-label="${rotuloDescricao}">${escapeHtml(r[campoDescricao] || "")}</td>
+            <td data-label="Valor" class="col-valor">${formatarMoeda(r.valor)}</td>
+            <td data-label="Ações" class="col-acoes">
+              <div class="row-actions">
+                <button class="btn-icon" disabled>✏️</button>
+                <button class="btn-icon" disabled>🗑️</button>
+              </div>
+            </td>
+          </tr>`;
+        }
+        return `
+        <tr data-id="${r.id}">
+          <td data-label="Data"><input type="date" class="cell-input" data-campo="data" value="${r.data || ""}" /></td>
+          <td data-label="${rotuloDescricao}"><input type="text" class="cell-input" data-campo="${campoDescricao}" value="${escapeHtml(r[campoDescricao] || "")}" /></td>
+          <td data-label="Valor" class="col-valor"><input type="text" class="cell-input cell-input-valor" data-campo="valor" value="${formatarValorEdicao(r.valor)}" /></td>
+          <td data-label="Ações" class="col-acoes">
+            <div class="row-actions">
+              <button class="btn-icon" title="Excluir" data-excluir="${r.id}">🗑️</button>
             </div>
           </td>
         </tr>`;
       })
       .join("");
 
-    tbody.querySelectorAll("[data-editar]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const registro = estado.registros.find((r) => r.id === btn.dataset.editar);
-        abrirModalRegistro(registro);
+    // Linha nova: salvar / cancelar
+    const linhaNovaTr = tbody.querySelector('tr[data-nova="1"]');
+    if (linhaNovaTr) {
+      linhaNovaTr.querySelectorAll(".cell-input").forEach((input) => {
+        input.addEventListener("change", () => {
+          estado.linhaNova = estado.linhaNova || {};
+          estado.linhaNova[input.dataset.campo] = input.value;
+        });
+      });
+      linhaNovaTr.querySelector("[data-salvar-nova]").addEventListener("click", () => salvarLinhaNova(linhaNovaTr));
+      linhaNovaTr.querySelector("[data-cancelar-nova]").addEventListener("click", () => {
+        estado.linhaNova = null;
+        renderizarTabela();
+      });
+      linhaNovaTr.querySelectorAll(".cell-input").forEach((input) => {
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") salvarLinhaNova(linhaNovaTr);
+        });
+      });
+    }
+
+    // Linhas existentes: auto-save por linha ao sair do campo
+    tbody.querySelectorAll("tr[data-id]").forEach((tr) => {
+      const id = tr.dataset.id;
+      tr.querySelectorAll(".cell-input").forEach((input) => {
+        input.addEventListener("change", () => salvarCelula(id, input));
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") input.blur();
+        });
       });
     });
     tbody.querySelectorAll("[data-excluir]").forEach((btn) => {
@@ -246,6 +301,84 @@ export function criarPlanilha(config) {
     });
 
     renderizarPaginacao(paginacaoEl, paginas);
+  }
+
+  function formatarValorEdicao(valor) {
+    const numero = Number(valor) || 0;
+    return numero.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function adicionarLinhaNova() {
+    if (estado.linhaNova) return;
+    estado.linhaNova = { data: hojeISO(), [campoDescricao]: "", valor: "" };
+    estado.paginaAtual = 1;
+    renderizarTabela();
+    const tbody = document.getElementById(`${containerId}-tbody`);
+    tbody.querySelector('tr[data-nova="1"] .cell-input[data-campo="data"]')?.focus();
+  }
+
+  async function salvarLinhaNova(linhaNovaTr) {
+    if (estado.salvando.has("nova")) return;
+
+    const data = linhaNovaTr.querySelector('[data-campo="data"]').value;
+    const descricao = linhaNovaTr.querySelector(`[data-campo="${campoDescricao}"]`).value.trim();
+    const valor = parseValorMoeda(linhaNovaTr.querySelector('[data-campo="valor"]').value);
+
+    const { valido, erros } = validarRegistro({ data, descricao, valor });
+    if (!valido) {
+      toast(Object.values(erros)[0], "error");
+      return;
+    }
+
+    const dados = { data, [campoDescricao]: descricao, valor };
+
+    try {
+      estado.salvando.add("nova");
+      await adicionarRegistro(colecao, dados, usuario.uid);
+      toast("Registro adicionado com sucesso!", "success");
+      estado.linhaNova = null;
+    } catch (erro) {
+      console.error(erro);
+      toast("Erro ao salvar o registro.", "error");
+    } finally {
+      estado.salvando.delete("nova");
+      renderizarTabela();
+    }
+  }
+
+  async function salvarCelula(id, input) {
+    if (estado.salvando.has(id)) return;
+    const registro = estado.registros.find((r) => r.id === id);
+    if (!registro) return;
+
+    const tr = input.closest("tr");
+    const data = tr.querySelector('[data-campo="data"]').value;
+    const descricao = tr.querySelector(`[data-campo="${campoDescricao}"]`).value.trim();
+    const valor = parseValorMoeda(tr.querySelector('[data-campo="valor"]').value);
+
+    if (data === registro.data && descricao === (registro[campoDescricao] || "") && valor === Number(registro.valor)) {
+      return;
+    }
+
+    const { valido, erros } = validarRegistro({ data, descricao, valor });
+    if (!valido) {
+      toast(Object.values(erros)[0], "error");
+      input.focus();
+      return;
+    }
+
+    const dados = { data, [campoDescricao]: descricao, valor };
+
+    try {
+      estado.salvando.add(id);
+      await atualizarRegistro(colecao, id, dados);
+      toast("Registro atualizado com sucesso!", "success");
+    } catch (erro) {
+      console.error(erro);
+      toast("Erro ao salvar o registro.", "error");
+    } finally {
+      estado.salvando.delete(id);
+    }
   }
 
   function renderizarPaginacao(paginacaoEl, paginas) {
@@ -263,67 +396,6 @@ export function criarPlanilha(config) {
         else estado.paginaAtual = Number(btn.dataset.pg);
         renderizarTabela();
       });
-    });
-  }
-
-  function abrirModalRegistro(registro = null) {
-    const editando = !!registro;
-    const backdrop = abrirModal(`
-      <div class="modal-header">
-        <h3>${editando ? "Editar" : "Adicionar"} registro</h3>
-        <button class="modal-close-btn" data-fechar>✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="field">
-          <label>Data</label>
-          <input type="date" class="input" id="modal-data" value="${registro?.data || hojeISO()}" />
-        </div>
-        <div class="field">
-          <label>${rotuloDescricao}</label>
-          <input type="text" class="input" id="modal-descricao" value="${escapeHtml(registro?.[campoDescricao] || "")}" placeholder="Digite aqui..." />
-        </div>
-        <div class="field">
-          <label>Valor (R$)</label>
-          <input type="text" class="input" id="modal-valor" value="${registro ? String(registro.valor).replace(".", ",") : ""}" placeholder="0,00" />
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-fechar>Cancelar</button>
-        <button class="btn btn-primary" id="modal-salvar">Salvar</button>
-      </div>
-    `, { tamanho: "" });
-
-    backdrop.querySelectorAll("[data-fechar]").forEach((btn) => btn.addEventListener("click", () => fecharModal(backdrop)));
-
-    backdrop.querySelector("#modal-salvar").addEventListener("click", async () => {
-      const data = backdrop.querySelector("#modal-data").value;
-      const descricao = backdrop.querySelector("#modal-descricao").value.trim();
-      const valor = parseValorMoeda(backdrop.querySelector("#modal-valor").value);
-
-      const { valido, erros } = validarRegistro({ data, descricao, valor });
-      if (!valido) {
-        toast(Object.values(erros)[0], "error");
-        return;
-      }
-
-      const dados = { data, [campoDescricao]: descricao, valor };
-
-      try {
-        loading(true);
-        if (editando) {
-          await atualizarRegistro(colecao, registro.id, dados);
-          toast("Registro atualizado com sucesso!", "success");
-        } else {
-          await adicionarRegistro(colecao, dados, usuario.uid);
-          toast("Registro adicionado com sucesso!", "success");
-        }
-        loading(false);
-        fecharModal(backdrop);
-      } catch (erro) {
-        loading(false);
-        console.error(erro);
-        toast("Erro ao salvar o registro.", "error");
-      }
     });
   }
 
