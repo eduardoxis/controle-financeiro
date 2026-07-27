@@ -16,12 +16,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "SUA_API_KEY",
-  authDomain: "SEU_PROJETO.firebaseapp.com",
-  projectId: "SEU_PROJETO",
-  storageBucket: "SEU_PROJETO.appspot.com",
-  messagingSenderId: "SEU_SENDER_ID",
-  appId: "SEU_APP_ID",
+  apiKey: "AIzaSyAkf9uP4Q47oIlLnVvzHUKXgORVO9kk3PE",
+  authDomain: "controle-financeiro-2e6f6.firebaseapp.com",
+  projectId: "controle-financeiro-2e6f6",
+  storageBucket: "controle-financeiro-2e6f6.firebasestorage.app",
+  messagingSenderId: "585342714562",
+  appId: "1:585342714562:web:f7196808b4103c9f0f315b",
+  measurementId: "G-KC3M01KQ89",
 };
 
 export const app = initializeApp(firebaseConfig);
