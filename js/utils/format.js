@@ -39,11 +39,34 @@ export function formatarData(dataISO) {
  * Converte dd/mm/aaaa para yyyy-mm-dd (usado ao importar Excel).
  */
 export function paraDataISO(dataBR) {
-  if (!dataBR) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dataBR)) return dataBR; // já está em ISO
-  const partes = String(dataBR).split(/[\/\-]/);
+  if (!dataBR && dataBR !== 0) return "";
+
+  // Data já veio como objeto Date (Excel formatado como data)
+  if (dataBR instanceof Date && !isNaN(dataBR)) {
+    const ano = dataBR.getFullYear();
+    const mes = String(dataBR.getMonth() + 1).padStart(2, "0");
+    const dia = String(dataBR.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  // Data veio como número serial do Excel (ex.: 45678)
+  if (typeof dataBR === "number") {
+    const dataConvertida = new Date(Math.round((dataBR - 25569) * 86400 * 1000));
+    if (!isNaN(dataConvertida)) {
+      const ano = dataConvertida.getUTCFullYear();
+      const mes = String(dataConvertida.getUTCMonth() + 1).padStart(2, "0");
+      const dia = String(dataConvertida.getUTCDate()).padStart(2, "0");
+      return `${ano}-${mes}-${dia}`;
+    }
+    return "";
+  }
+
+  const texto = String(dataBR).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto; // já está em ISO
+  const partes = texto.split(/[\/\-]/);
   if (partes.length !== 3) return "";
   const [dia, mes, ano] = partes;
+  if (!dia || !mes || !ano) return "";
   return `${ano.length === 4 ? ano : "20" + ano}-${mes.padStart(2, "0")}-${dia.padStart(2, "0")}`;
 }
 
