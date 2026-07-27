@@ -16,7 +16,16 @@ export function lerArquivoExcel(arquivo) {
         const workbook = XLSX.read(dados, { type: "array" });
         const primeiraAba = workbook.SheetNames[0];
         const planilha = workbook.Sheets[primeiraAba];
-        const linhas = XLSX.utils.sheet_to_json(planilha, { defval: "" });
+
+        // Lê como matriz bruta primeiro, para achar a linha real do cabeçalho
+        // (algumas planilhas têm uma linha de título acima do cabeçalho, ex.: "CONTROLE DE DESPESAS...")
+        const matriz = XLSX.utils.sheet_to_json(planilha, { header: 1, defval: "" });
+        let indiceCabecalho = matriz.findIndex((linha) =>
+          linha.some((celula) => String(celula).trim().toLowerCase() === "data")
+        );
+        if (indiceCabecalho === -1) indiceCabecalho = 0;
+
+        const linhas = XLSX.utils.sheet_to_json(planilha, { defval: "", range: indiceCabecalho });
         resolve(linhas);
       } catch (erro) {
         reject(erro);
