@@ -11,8 +11,9 @@ import {
   browserLocalPersistence,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import {
-  getFirestore,
-  enableIndexedDbPersistence,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentSingleTabManager,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -27,18 +28,13 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+
+// Cache offline (persistência local) usando a API atual do Firestore
+export const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentSingleTabManager({}) }),
+});
 
 // Mantém o usuário logado (persistência local)
 setPersistence(auth, browserLocalPersistence).catch((err) => {
   console.error("Erro ao configurar persistência de autenticação:", err);
-});
-
-// Ativa cache offline do Firestore (persistência local)
-enableIndexedDbPersistence(db).catch((err) => {
-  if (err.code === "failed-precondition") {
-    console.warn("Persistência offline não ativada: múltiplas abas abertas.");
-  } else if (err.code === "unimplemented") {
-    console.warn("Persistência offline não suportada neste navegador.");
-  }
 });
