@@ -106,9 +106,9 @@ export function criarPlanilha(config) {
           <table class="data-table">
             <thead>
               <tr>
-                <th data-sort="data">Data <span class="sort-icon">⇅</span></th>
+                <th>Data</th>
                 <th>${rotuloDescricao}</th>
-                <th class="col-valor" data-sort="valor">Valor <span class="sort-icon">⇅</span></th>
+                <th class="col-valor">Valor</th>
                 <th class="col-acoes">Ações</th>
               </tr>
             </thead>
@@ -160,17 +160,7 @@ export function criarPlanilha(config) {
       renderizarTabela();
     });
 
-    container.querySelectorAll("th[data-sort]").forEach((th) => {
-      th.addEventListener("click", () => {
-        const campo = th.dataset.sort;
-        if (estado.ordenacao.campo === campo) {
-          estado.ordenacao.direcao = estado.ordenacao.direcao === "asc" ? "desc" : "asc";
-        } else {
-          estado.ordenacao = { campo, direcao: "asc" };
-        }
-        renderizarTabela();
-      });
-    });
+    // Ordenação fixa por data (mais recente primeiro) — sem clique nos headers.
 
     $(`${containerId}-btn-add`).addEventListener("click", () => adicionarLinhaNova());
 
