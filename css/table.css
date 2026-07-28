@@ -102,10 +102,15 @@ table.data-table tfoot td.col-acoes { background: transparent; }
   border: none;
   background: var(--color-primary-bg);
   color: var(--color-primary-dark);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
   font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 6px;
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  border-radius: 8px;
   cursor: pointer;
 }
 .btn-foto-row:hover { filter: brightness(0.96); }
@@ -219,7 +224,10 @@ table.data-table tfoot td.col-acoes { background: transparent; }
 }
 .comissao-lightbox-fechar:hover { background: rgba(255,255,255,0.3); }
 
-.row-actions { display: inline-flex; gap: 6px; }
+.row-actions { display: inline-flex; gap: 6px; align-items: center; }
+.row-actions .btn-icon { width: 30px; height: 30px; color: var(--color-text-muted); }
+.row-actions .btn-icon:hover { color: var(--color-danger); border-color: var(--color-danger-bg); background: var(--color-danger-bg); }
+.row-actions .btn-icon:disabled:hover { color: var(--color-text-muted); background: var(--color-surface); border-color: var(--color-border); }
 
 .table-footer-bar {
   display: flex;
