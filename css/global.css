@@ -3,42 +3,60 @@
    ============================================ */
 
 :root {
-  /* Cores principais (baseadas no layout de referência) */
-  --color-sidebar-bg: #0b1230;
-  --color-sidebar-bg-alt: #101a44;
-  --color-sidebar-text: #b9c2e0;
+  /* Paleta idêntica à Papelaria Futura (brand color #002D94) */
+  --blue-900: #001258;
+  --blue-800: #001A74;
+  --blue-700: #002080;
+  --blue-600: #002D94;
+  --blue-500: #0038B8;
+  --blue-400: #1A55D4;
+  --blue-100: #D5E2FF;
+  --blue-050: #EEF3FF;
+
+  --gray-900: #0F172A;
+  --gray-600: #475569;
+  --gray-500: #64748B;
+  --gray-400: #94A3B8;
+  --gray-300: #CBD5E1;
+  --gray-200: #E2E8F0;
+  --gray-100: #F1F5F9;
+  --gray-050: #F8FAFC;
+
+  --color-sidebar-bg: var(--blue-900);
+  --color-sidebar-bg-alt: var(--blue-800);
+  --color-sidebar-text: var(--blue-100);
   --color-sidebar-text-active: #ffffff;
-  --color-sidebar-active-bg: #1e3a8a;
+  --color-sidebar-active-bg: var(--blue-700);
 
-  --color-primary: #1d4ed8;
-  --color-primary-dark: #1e3a8a;
-  --color-primary-light: #3b82f6;
-  --color-primary-bg: #eff4ff;
+  --color-primary: var(--blue-500);
+  --color-primary-dark: var(--blue-700);
+  --color-primary-light: var(--blue-100);
+  --color-primary-bg: var(--blue-050);
 
-  --color-bg: #f5f7fb;
+  --color-bg: var(--gray-050);
   --color-surface: #ffffff;
-  --color-border: #e5e9f2;
+  --color-border: var(--gray-200);
 
-  --color-text: #1e2433;
-  --color-text-muted: #6b7280;
-  --color-text-light: #9aa2b1;
+  --color-text: var(--gray-900);
+  --color-text-muted: var(--gray-600);
+  --color-text-light: var(--gray-400);
 
-  --color-success: #16a34a;
-  --color-success-bg: #dcfce7;
-  --color-danger: #dc2626;
-  --color-danger-bg: #fee2e2;
-  --color-warning: #d97706;
-  --color-warning-bg: #fef3c7;
-  --color-info: #2563eb;
-  --color-info-bg: #dbeafe;
+  --color-success: #10B981;
+  --color-success-bg: #D1FAE5;
+  --color-danger: #EF4444;
+  --color-danger-bg: #FEE2E2;
+  --color-warning: #F59E0B;
+  --color-warning-bg: #FEF3C7;
+  --color-info: #06B6D4;
+  --color-info-bg: #DBEAFE;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
   --radius-lg: 16px;
 
-  --shadow-sm: 0 1px 2px rgba(16, 24, 64, 0.06);
-  --shadow-md: 0 4px 14px rgba(16, 24, 64, 0.08);
-  --shadow-lg: 0 10px 30px rgba(16, 24, 64, 0.12);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.06);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,0.12), 0 4px 8px rgba(0,0,0,0.08);
 
   --sidebar-width: 260px;
   --topbar-height: 68px;
@@ -57,7 +75,7 @@ html, body {
 }
 
 body {
-  font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   background: var(--color-bg);
   color: var(--color-text);
   font-size: 14px;
@@ -71,7 +89,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 input, select { font-family: inherit; font-size: inherit; }
 img { max-width: 100%; display: block; }
 
-h1, h2, h3, h4 { font-weight: 600; }
+h1, h2, h3, h4 { font-weight: 700; font-family: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif; }
 
 /* ===== Layout base (usado no dashboard) ===== */
 .app-layout {
