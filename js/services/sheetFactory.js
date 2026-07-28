@@ -204,7 +204,7 @@ export function criarPlanilha(config) {
     totalEl.textContent = formatarMoeda(total);
     contagemEl.textContent = `${processados.length} registro(s)`;
 
-    if (processados.length === 0) {
+    if (processados.length === 0 && !estado.linhaNova) {
       tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state">Nenhum registro encontrado.</div></td></tr>`;
       paginacaoEl.innerHTML = "";
       return;
