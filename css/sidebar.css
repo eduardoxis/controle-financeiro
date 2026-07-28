@@ -78,7 +78,21 @@
 
 .sidebar-nav .nav-item .icon {
   width: 20px;
-  text-align: center;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.sidebar-nav .nav-item .icon svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
+}
+
+.sidebar-logout svg {
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -148,3 +162,4 @@
   border-radius: var(--radius-sm);
   background: var(--color-bg);
 }
+.hamburger-btn svg { width: 20px; height: 20px; }
