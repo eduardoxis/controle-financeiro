@@ -7,7 +7,7 @@ import { escutarColecao, adicionarRegistro, atualizarRegistro, excluirRegistro }
 import { calcularTotal, filtrarRegistros, ordenarRegistros, paginar, totalPaginas } from "./calculations.js";
 import { formatarMoeda, formatarData, hojeISO, parseValorMoeda } from "../utils/format.js";
 import { validarRegistro } from "../utils/validation.js";
-import { toast, confirmar, loading } from "./ui.js";
+import { toast, confirmar, loading, abrirModal, fecharModal } from "./ui.js";
 import { importarArquivo } from "../modules/import.js";
 import { exportarRegistrosExcel, exportarRegistrosCSV } from "../modules/export.js";
 
@@ -227,6 +227,9 @@ export function criarPlanilha(config) {
           <td data-label="Valor" class="col-valor"><input type="text" class="cell-input cell-input-valor" data-campo="valor" placeholder="0,00" value="${estado.linhaNova.valor || ""}" /></td>
           <td data-label="Ações" class="col-acoes">
             <div class="row-actions">
+              <button class="btn-foto-row" type="button" title="Anexar fotos do comprovante" data-fotos-nova>
+                📷<span class="foto-badge" hidden>0</span>
+              </button>
               <button class="btn-icon" title="Salvar" data-salvar-nova>💾</button>
               <button class="btn-icon" title="Cancelar" data-cancelar-nova>✕</button>
             </div>
@@ -245,6 +248,9 @@ export function criarPlanilha(config) {
             <td data-label="Valor" class="col-valor">${formatarMoeda(r.valor)}</td>
             <td data-label="Ações" class="col-acoes">
               <div class="row-actions">
+                ${r.comprovantes?.length
+                  ? `<button class="btn-ver-comprovantes" type="button" data-ver-comprovantes="${r.id}" title="Ver comprovante(s)">📎 ${r.comprovantes.length}</button>`
+                  : ""}
                 <button class="btn-icon" disabled>✏️</button>
                 <button class="btn-icon" disabled>🗑️</button>
               </div>
@@ -258,6 +264,9 @@ export function criarPlanilha(config) {
           <td data-label="Valor" class="col-valor"><input type="text" class="cell-input cell-input-valor" data-campo="valor" value="${formatarValorEdicao(r.valor)}" /></td>
           <td data-label="Ações" class="col-acoes">
             <div class="row-actions">
+              <button class="btn-foto-row" type="button" title="Anexar comprovante" data-fotos="${r.id}">
+                📎<span class="foto-badge" ${r.comprovantes?.length ? "" : "hidden"}>${r.comprovantes?.length || 0}</span>
+              </button>
               <button class="btn-icon" title="Excluir" data-excluir="${r.id}">🗑️</button>
             </div>
           </td>
@@ -265,7 +274,7 @@ export function criarPlanilha(config) {
       })
       .join("");
 
-    // Linha nova: salvar / cancelar
+    // Linha nova: salvar / cancelar / comprovante
     const linhaNovaTr = tbody.querySelector('tr[data-nova="1"]');
     if (linhaNovaTr) {
       linhaNovaTr.querySelectorAll(".cell-input").forEach((input) => {
@@ -284,6 +293,8 @@ export function criarPlanilha(config) {
           if (e.key === "Enter") salvarLinhaNova(linhaNovaTr);
         });
       });
+      linhaNovaTr.querySelector("[data-fotos-nova]").addEventListener("click", () => abrirModalComprovantes(null, linhaNovaTr));
+      atualizarBadgeComprovante(linhaNovaTr, estado.linhaNova.comprovantes || []);
     }
 
     // Linhas existentes: auto-save por linha ao sair do campo
@@ -294,6 +305,11 @@ export function criarPlanilha(config) {
         input.addEventListener("keydown", (e) => {
           if (e.key === "Enter") input.blur();
         });
+      });
+      tr.querySelector(`[data-fotos="${id}"]`)?.addEventListener("click", () => abrirModalComprovantes(id, tr));
+      tr.querySelector(`[data-ver-comprovantes="${id}"]`)?.addEventListener("click", () => {
+        const registro = estado.registros.find((r) => r.id === id);
+        visualizarComprovantes(registro?.comprovantes || []);
       });
     });
     tbody.querySelectorAll("[data-excluir]").forEach((btn) => {
@@ -310,7 +326,7 @@ export function criarPlanilha(config) {
 
   function adicionarLinhaNova() {
     if (estado.linhaNova) return;
-    estado.linhaNova = { data: hojeISO(), [campoDescricao]: "", valor: "" };
+    estado.linhaNova = { data: hojeISO(), [campoDescricao]: "", valor: "", comprovantes: [] };
     estado.paginaAtual = 1;
     renderizarTabela();
     const tbody = document.getElementById(`${containerId}-tbody`);
@@ -330,7 +346,7 @@ export function criarPlanilha(config) {
       return;
     }
 
-    const dados = { data, [campoDescricao]: descricao, valor };
+    const dados = { data, [campoDescricao]: descricao, valor, comprovantes: estado.linhaNova?.comprovantes || [] };
 
     try {
       estado.salvando.add("nova");
@@ -379,6 +395,160 @@ export function criarPlanilha(config) {
     } finally {
       estado.salvando.delete(id);
     }
+  }
+
+  // ============================================
+  // Comprovantes (fotos anexadas por registro)
+  // Só imagens, comprimidas em base64 — sem PDF/Storage pago.
+  // ============================================
+  function atualizarBadgeComprovante(tr, comprovantes) {
+    const badge = tr.querySelector(".foto-badge");
+    if (!badge) return;
+    const n = comprovantes.length;
+    badge.textContent = n;
+    badge.hidden = n === 0;
+  }
+
+  function comprimirImagem(file, maxDim = 1000, qualidade = 0.72) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Falha ao ler arquivo."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Falha ao carregar imagem."));
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const escala = maxDim / Math.max(width, height);
+            width = Math.round(width * escala);
+            height = Math.round(height * escala);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", qualidade));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function abrirModalComprovantes(id, tr) {
+    const ehNova = !id;
+    let comprovantes = ehNova ? (estado.linhaNova?.comprovantes || []) : [...(estado.registros.find((r) => r.id === id)?.comprovantes || [])];
+
+    const render = () => `
+      <div class="modal-header">
+        <h3>Comprovante</h3>
+        <button class="modal-close-btn" data-fechar>✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="comissao-fotos-grid">
+          ${comprovantes
+            .map(
+              (f, i) => `
+            <div class="comissao-foto-item">
+              <img src="${f}" alt="Comprovante ${i + 1}" class="comissao-foto-clicavel" data-src="${f}" />
+              <button class="btn-remove-foto" data-i="${i}" title="Remover">×</button>
+            </div>`
+            )
+            .join("") || `<p class="empty-state">Nenhum comprovante anexado.</p>`}
+        </div>
+        <label class="btn btn-secondary comissao-foto-add" for="input-comprovante-${containerId}">Adicionar foto(s)</label>
+        <input type="file" id="input-comprovante-${containerId}" accept="image/*" multiple hidden />
+        <p class="comissao-foto-dica">Só imagens (jpg/png). Fotos são comprimidas automaticamente.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-concluir>Concluir</button>
+      </div>`;
+
+    const backdrop = abrirModal(render());
+
+    const religar = () => {
+      const box = backdrop.querySelector(".modal-box");
+      box.innerHTML = render();
+      ligar();
+    };
+
+    const ligar = () => {
+      backdrop.querySelectorAll("[data-fechar],[data-concluir]").forEach((btn) =>
+        btn.addEventListener("click", async () => {
+          if (ehNova) {
+            estado.linhaNova = estado.linhaNova || {};
+            estado.linhaNova.comprovantes = comprovantes;
+          } else {
+            await salvarComprovantes(id, comprovantes);
+          }
+          atualizarBadgeComprovante(tr, comprovantes);
+          fecharModal(backdrop);
+        })
+      );
+      backdrop.querySelector(`#input-comprovante-${containerId}`)?.addEventListener("change", async (e) => {
+        const arquivos = Array.from(e.target.files || []);
+        for (const file of arquivos) {
+          try {
+            comprovantes.push(await comprimirImagem(file));
+          } catch {
+            toast("Erro ao processar uma das imagens.", "error");
+          }
+        }
+        religar();
+      });
+      backdrop.querySelectorAll("[data-i]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          comprovantes.splice(Number(btn.dataset.i), 1);
+          religar();
+        });
+      });
+    };
+
+    ligar();
+  }
+
+  async function salvarComprovantes(id, comprovantes) {
+    try {
+      await atualizarRegistro(colecao, id, { comprovantes });
+      const registro = estado.registros.find((r) => r.id === id);
+      if (registro) registro.comprovantes = comprovantes;
+      toast("Comprovante atualizado.", "success");
+    } catch (erro) {
+      console.error(erro);
+      toast("Erro ao salvar comprovante.", "error");
+    }
+  }
+
+  function visualizarComprovantes(comprovantes) {
+    const backdrop = abrirModal(`
+      <div class="modal-header">
+        <h3>Comprovante</h3>
+        <button class="modal-close-btn" data-fechar>✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="comissao-fotos-grid">
+          ${comprovantes
+            .map((f, i) => `<div class="comissao-foto-item"><img src="${f}" alt="Comprovante ${i + 1}" class="comissao-foto-clicavel" data-src="${f}" /></div>`)
+            .join("")}
+        </div>
+      </div>`);
+    backdrop.querySelector("[data-fechar]")?.addEventListener("click", () => fecharModal(backdrop));
+  }
+
+  // Lightbox: clique em qualquer foto do comprovante amplia (delegado 1x no documento)
+  if (!window.__comprovanteLightboxLigado) {
+    window.__comprovanteLightboxLigado = true;
+    document.addEventListener("click", (e) => {
+      const img = e.target.closest(".comissao-foto-clicavel");
+      if (!img?.dataset.src) return;
+      const overlay = document.createElement("div");
+      overlay.className = "comissao-lightbox-overlay";
+      overlay.innerHTML = `<button class="comissao-lightbox-fechar" title="Fechar">✕</button><img src="${img.dataset.src}" alt="Comprovante ampliado" />`;
+      overlay.addEventListener("click", (ev) => {
+        if (ev.target === overlay || ev.target.classList.contains("comissao-lightbox-fechar")) overlay.remove();
+      });
+      document.body.appendChild(overlay);
+    });
   }
 
   function renderizarPaginacao(paginacaoEl, paginas) {
