@@ -9,6 +9,8 @@
 @media (max-width: 900px) {
   .sidebar {
     transform: translateX(-100%);
+    width: min(var(--sidebar-width), 82vw);
+    padding-top: env(safe-area-inset-top);
   }
   .sidebar.open {
     transform: translateX(0);
@@ -19,11 +21,16 @@
   .main-content { margin-left: 0; }
 
   .hamburger-btn { display: flex; }
+
+  .topbar {
+    padding-top: env(safe-area-inset-top);
+    height: calc(var(--topbar-height) + env(safe-area-inset-top));
+  }
 }
 
 @media (max-width: 640px) {
   .page-content { padding: 16px; }
-  .topbar { padding: 0 16px; }
+  .topbar { padding-left: 16px; padding-right: 16px; }
   .topbar-title { font-size: 17px; }
   .page-header h1 { font-size: 21px; }
 
@@ -44,6 +51,12 @@
   .stat-card .stat-value { font-size: 18px; }
 
   .login-form-side { padding: 24px; }
+
+  /* iOS dá zoom automático ao focar em campos com fonte < 16px.
+     Em telas pequenas isso "bagunça" a tela — forçamos 16px aqui. */
+  input, select, textarea, .input, .cell-input {
+    font-size: 16px !important;
+  }
 }
 
 @media (max-width: 400px) {
