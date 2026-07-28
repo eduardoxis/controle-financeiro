@@ -11,6 +11,13 @@ import { toast, confirmar, loading, abrirModal, fecharModal } from "./ui.js";
 import { importarArquivo } from "../modules/import.js";
 import { exportarRegistrosExcel, exportarRegistrosCSV } from "../modules/export.js";
 
+// Ícones SVG (substituem os emojis nos botões de ação)
+const ICONE_FOTO = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-1.586a1 1 0 01-.707-.293l-.828-.828A2 2 0 0011.465 3H8.535a2 2 0 00-1.414.586l-.828.828A1 1 0 015.586 5H4zm6 3a3.25 3.25 0 110 6.5A3.25 3.25 0 0110 8z" clip-rule="evenodd"/></svg>`;
+const ICONE_LIXEIRA = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>`;
+const ICONE_EDITAR = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>`;
+const ICONE_SALVAR = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.415l-7.5 7.5a1 1 0 01-1.414 0l-3.5-3.5a1 1 0 111.414-1.415L8.5 12.086l6.79-6.795a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>`;
+const ICONE_CANCELAR = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>`;
+
 /**
  * Cria um controlador completo de planilha (mini Excel).
  *
@@ -228,10 +235,10 @@ export function criarPlanilha(config) {
           <td data-label="Ações" class="col-acoes">
             <div class="row-actions">
               <button class="btn-foto-row" type="button" title="Anexar fotos do comprovante" data-fotos-nova>
-                📷<span class="foto-badge" hidden>0</span>
+                ${ICONE_FOTO}<span class="foto-badge" hidden>0</span>
               </button>
-              <button class="btn-icon" title="Salvar" data-salvar-nova>💾</button>
-              <button class="btn-icon" title="Cancelar" data-cancelar-nova>✕</button>
+              <button class="btn-icon btn-icon-save" title="Salvar" data-salvar-nova>${ICONE_SALVAR}</button>
+              <button class="btn-icon" title="Cancelar" data-cancelar-nova>${ICONE_CANCELAR}</button>
             </div>
           </td>
         </tr>`
@@ -249,10 +256,10 @@ export function criarPlanilha(config) {
             <td data-label="Ações" class="col-acoes">
               <div class="row-actions">
                 ${r.comprovantes?.length
-                  ? `<button class="btn-ver-comprovantes" type="button" data-ver-comprovantes="${r.id}" title="Ver comprovante(s)">📎 ${r.comprovantes.length}</button>`
+                  ? `<button class="btn-ver-comprovantes" type="button" data-ver-comprovantes="${r.id}" title="Ver comprovante(s)">${ICONE_FOTO} ${r.comprovantes.length}</button>`
                   : ""}
-                <button class="btn-icon" disabled>✏️</button>
-                <button class="btn-icon" disabled>🗑️</button>
+                <button class="btn-icon" disabled title="Editar">${ICONE_EDITAR}</button>
+                <button class="btn-icon" disabled title="Excluir">${ICONE_LIXEIRA}</button>
               </div>
             </td>
           </tr>`;
@@ -265,9 +272,9 @@ export function criarPlanilha(config) {
           <td data-label="Ações" class="col-acoes">
             <div class="row-actions">
               <button class="btn-foto-row" type="button" title="Anexar comprovante" data-fotos="${r.id}">
-                📎<span class="foto-badge" ${r.comprovantes?.length ? "" : "hidden"}>${r.comprovantes?.length || 0}</span>
+                ${ICONE_FOTO}<span class="foto-badge" ${r.comprovantes?.length ? "" : "hidden"}>${r.comprovantes?.length || 0}</span>
               </button>
-              <button class="btn-icon" title="Excluir" data-excluir="${r.id}">🗑️</button>
+              <button class="btn-icon" title="Excluir" data-excluir="${r.id}">${ICONE_LIXEIRA}</button>
             </div>
           </td>
         </tr>`;
@@ -451,7 +458,7 @@ export function criarPlanilha(config) {
               (f, i) => `
             <div class="comissao-foto-item">
               <img src="${f}" alt="Comprovante ${i + 1}" class="comissao-foto-clicavel" data-src="${f}" />
-              <button class="btn-remove-foto" data-i="${i}" title="Remover">×</button>
+              <button class="btn-remove-foto" data-i="${i}" title="Remover">${ICONE_CANCELAR}</button>
             </div>`
             )
             .join("") || `<p class="empty-state">Nenhum comprovante anexado.</p>`}
