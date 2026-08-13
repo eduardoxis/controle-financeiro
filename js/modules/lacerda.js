@@ -12,6 +12,7 @@ export function iniciarPaginaLacerda(usuario) {
     rotuloDescricao: "Descrição",
     containerId: "lacerda-container",
     usuario,
+    tituloPlanilha: "Lacerda",
   });
   planilha.iniciar();
   return planilha;
