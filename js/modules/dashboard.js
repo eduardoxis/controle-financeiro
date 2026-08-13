@@ -8,6 +8,7 @@ import { formatarMoeda, formatarData } from "../utils/format.js";
 
 let unsubFazenda = null;
 let unsubLacerda = null;
+let unsubValentina = null;
 
 export function iniciarDashboard(usuario) {
   const container = document.getElementById("dashboard-container");
@@ -25,6 +26,13 @@ export function iniciarDashboard(usuario) {
         <div>
           <div class="stat-label">Lacerda</div>
           <div class="stat-value" id="stat-lacerda">R$ 0,00</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple">💜</div>
+        <div>
+          <div class="stat-label">Valentina</div>
+          <div class="stat-value" id="stat-valentina">R$ 0,00</div>
         </div>
       </div>
       <div class="stat-card">
@@ -60,18 +68,22 @@ export function iniciarDashboard(usuario) {
 
   let fazenda = [];
   let lacerda = [];
+  let valentina = [];
 
   function atualizar() {
     const totalFazenda = calcularTotal(fazenda);
     const totalLacerda = calcularTotal(lacerda);
+    const totalValentina = calcularTotal(valentina);
     document.getElementById("stat-fazenda").textContent = formatarMoeda(totalFazenda);
     document.getElementById("stat-lacerda").textContent = formatarMoeda(totalLacerda);
-    document.getElementById("stat-geral").textContent = formatarMoeda(totalFazenda + totalLacerda);
-    document.getElementById("stat-qtd").textContent = fazenda.length + lacerda.length;
+    document.getElementById("stat-valentina").textContent = formatarMoeda(totalValentina);
+    document.getElementById("stat-geral").textContent = formatarMoeda(totalFazenda + totalLacerda + totalValentina);
+    document.getElementById("stat-qtd").textContent = fazenda.length + lacerda.length + valentina.length;
 
     const recentes = [
       ...fazenda.map((r) => ({ ...r, origem: "Fazenda Boa Vista", desc: r.produto })),
       ...lacerda.map((r) => ({ ...r, origem: "Lacerda", desc: r.descricao })),
+      ...valentina.map((r) => ({ ...r, origem: "Valentina", desc: r.descricao })),
     ]
       .sort((a, b) => (a.data < b.data ? 1 : -1))
       .slice(0, 8);
@@ -101,11 +113,16 @@ export function iniciarDashboard(usuario) {
     lacerda = registros;
     atualizar();
   });
+  unsubValentina = escutarColecao("valentina", (registros) => {
+    valentina = registros;
+    atualizar();
+  });
 
   return {
     destruir: () => {
       unsubFazenda && unsubFazenda();
       unsubLacerda && unsubLacerda();
+      unsubValentina && unsubValentina();
     },
   };
 }
