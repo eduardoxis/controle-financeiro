@@ -22,13 +22,14 @@ form?.addEventListener("submit", async (e) => {
 
   const email = document.getElementById("login-email").value.trim();
   const senha = document.getElementById("login-senha").value;
+  const manterLogado = document.getElementById("login-manter")?.checked ?? true;
 
   if (!validarEmail(email)) return mostrarErro("Digite um e-mail válido.");
   if (!validarObrigatorio(senha)) return mostrarErro("Digite sua senha.");
 
   definirCarregando(true);
   try {
-    await login(email, senha);
+    await login(email, senha, manterLogado);
     window.location.href = "../index.html";
   } catch (erro) {
     definirCarregando(false);
