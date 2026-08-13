@@ -7,6 +7,7 @@ import { observarAuth, logout, ehAdm } from "./firebase/auth.js";
 import { iniciarDashboard } from "./modules/dashboard.js";
 import { iniciarPaginaFazenda } from "./modules/fazenda.js";
 import { iniciarPaginaLacerda } from "./modules/lacerda.js";
+import { iniciarPaginaValentina } from "./modules/valentina.js";
 import { iniciarPaginaUsuarios } from "./modules/users.js";
 import { iniciais } from "./utils/format.js";
 import { toast } from "./services/ui.js";
@@ -15,6 +16,7 @@ const PAGINAS = {
   dashboard: { titulo: "Dashboard", iniciar: iniciarDashboard },
   fazenda: { titulo: "Fazenda Boa Vista", iniciar: iniciarPaginaFazenda },
   lacerda: { titulo: "Lacerda", iniciar: iniciarPaginaLacerda },
+  valentina: { titulo: "Valentina", iniciar: iniciarPaginaValentina },
   usuarios: { titulo: "Usuários", iniciar: iniciarPaginaUsuarios, somenteAdm: true },
 };
 
