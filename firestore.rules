@@ -55,5 +55,13 @@ service cloud.firestore {
       allow update: if ehAdm() || ehDono(resource);
       allow delete: if ehAdm() || ehDono(resource);
     }
+
+    // Log de auditoria (imutável - somente ADM pode ler; ninguém edita/exclui)
+    match /auditoria/{docId} {
+      allow read: if ehAdm();
+      allow create: if estaLogado();
+      allow update: if false;
+      allow delete: if false;
+    }
   }
 }
