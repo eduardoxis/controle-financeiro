@@ -12,6 +12,7 @@ export function iniciarPaginaFazenda(usuario) {
     rotuloDescricao: "Produto / Serviço",
     containerId: "fazenda-container",
     usuario,
+    tituloPlanilha: "Fazenda Boa Vista",
   });
   planilha.iniciar();
   return planilha;
