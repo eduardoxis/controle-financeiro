@@ -69,7 +69,7 @@ export function filtrarPorPeriodo(registros, inicioISO = "", fimISO = "") {
 
 /**
  * Calcula o intervalo [inicio, fim] em ISO (yyyy-mm-dd) para um período pré-definido.
- * periodo: "hoje" | "semana" | "mes" | "personalizado"
+ * periodo: "todos" | "hoje" | "semana" | "mes" | "personalizado"
  */
 export function calcularIntervaloPeriodo(periodo, personalizado = {}) {
   const hoje = new Date();
@@ -80,6 +80,9 @@ export function calcularIntervaloPeriodo(periodo, personalizado = {}) {
     return `${ano}-${mes}-${dia}`;
   };
 
+  if (periodo === "todos") {
+    return { inicio: "", fim: "" };
+  }
   if (periodo === "hoje") {
     const iso = paraISO(hoje);
     return { inicio: iso, fim: iso };
