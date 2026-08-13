@@ -9,6 +9,7 @@ import { iniciarPaginaFazenda } from "./modules/fazenda.js";
 import { iniciarPaginaLacerda } from "./modules/lacerda.js";
 import { iniciarPaginaValentina } from "./modules/valentina.js";
 import { iniciarPaginaUsuarios } from "./modules/users.js";
+import { iniciarPaginaAuditoria } from "./modules/auditoria.js";
 import { iniciais } from "./utils/format.js";
 import { toast } from "./services/ui.js";
 
@@ -18,6 +19,7 @@ const PAGINAS = {
   lacerda: { titulo: "Lacerda", iniciar: iniciarPaginaLacerda },
   valentina: { titulo: "Valentina", iniciar: iniciarPaginaValentina },
   usuarios: { titulo: "Usuários", iniciar: iniciarPaginaUsuarios, somenteAdm: true },
+  auditoria: { titulo: "Auditoria", iniciar: iniciarPaginaAuditoria, somenteAdm: true },
 };
 
 let usuarioAtual = null;
