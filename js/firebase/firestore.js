@@ -13,6 +13,7 @@ import {
   onSnapshot,
   query,
   orderBy,
+  limit,
   serverTimestamp,
   getDocs,
   writeBatch,
@@ -88,4 +89,36 @@ export async function inserirEmLote(nomeColecao, registros, uidCriador) {
     });
     await batch.commit();
   }
+}
+
+// ============================================
+// Auditoria - log imutável de criação/edição/exclusão
+// ============================================
+
+/**
+ * Registra um evento de auditoria (criar | editar | excluir).
+ * evento: { colecao, docId, planilha, acao, uidUsuario, nomeUsuario, antes, depois }
+ */
+export async function registrarAuditoria(evento) {
+  return addDoc(collection(db, "auditoria"), {
+    ...evento,
+    criadoEm: serverTimestamp(),
+  });
+}
+
+/**
+ * Escuta em tempo real o log de auditoria (mais recentes primeiro).
+ */
+export function escutarAuditoria(callback, quantidadeMax = 300) {
+  const q = query(collection(db, "auditoria"), orderBy("criadoEm", "desc"), limit(quantidadeMax));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const registros = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      callback(registros);
+    },
+    (erro) => {
+      console.error("Erro ao escutar auditoria:", erro);
+    }
+  );
 }
