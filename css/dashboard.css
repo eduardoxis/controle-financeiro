@@ -94,6 +94,7 @@
 .stat-card .stat-icon.green { background: var(--color-success-bg); color: var(--color-success); }
 .stat-card .stat-icon.orange { background: var(--color-warning-bg); color: var(--color-warning); }
 .stat-card .stat-icon.blue { background: var(--color-info-bg); color: var(--color-info); }
+.stat-card .stat-icon.purple { background: #EDE9FE; color: #8B5CF6; }
 
 .stat-card .stat-label {
   font-size: 12px;
@@ -128,3 +129,29 @@
 
 .toolbar-row .search-field { flex: 1; min-width: 220px; }
 .toolbar-row .date-field { min-width: 160px; }
+
+/* ===== Filtro de período (Dashboard) ===== */
+.period-buttons {
+  display: flex;
+  gap: 6px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+}
+.period-buttons button {
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: calc(var(--radius-sm) - 2px);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.period-buttons button:hover { color: var(--color-text); }
+.period-buttons button.active {
+  background: var(--color-primary);
+  color: #fff;
+}
