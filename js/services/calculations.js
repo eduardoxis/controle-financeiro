@@ -52,3 +52,48 @@ export function paginar(registros, paginaAtual = 1, itensPorPagina = 10) {
 export function totalPaginas(registros, itensPorPagina = 10) {
   return Math.max(1, Math.ceil(registros.length / itensPorPagina));
 }
+
+/**
+ * Filtra registros cuja data (yyyy-mm-dd) está dentro do intervalo [inicio, fim] (inclusivo).
+ * Se inicio/fim forem vazios, não filtra por aquele limite.
+ */
+export function filtrarPorPeriodo(registros, inicioISO = "", fimISO = "") {
+  if (!inicioISO && !fimISO) return registros;
+  return registros.filter((r) => {
+    const data = r.data || "";
+    if (inicioISO && data < inicioISO) return false;
+    if (fimISO && data > fimISO) return false;
+    return true;
+  });
+}
+
+/**
+ * Calcula o intervalo [inicio, fim] em ISO (yyyy-mm-dd) para um período pré-definido.
+ * periodo: "hoje" | "semana" | "mes" | "personalizado"
+ */
+export function calcularIntervaloPeriodo(periodo, personalizado = {}) {
+  const hoje = new Date();
+  const paraISO = (d) => {
+    const ano = d.getFullYear();
+    const mes = String(d.getMonth() + 1).padStart(2, "0");
+    const dia = String(d.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+  };
+
+  if (periodo === "hoje") {
+    const iso = paraISO(hoje);
+    return { inicio: iso, fim: iso };
+  }
+  if (periodo === "semana") {
+    const inicioSemana = new Date(hoje);
+    inicioSemana.setDate(hoje.getDate() - 6);
+    return { inicio: paraISO(inicioSemana), fim: paraISO(hoje) };
+  }
+  if (periodo === "mes") {
+    const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    const fimMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
+    return { inicio: paraISO(inicioMes), fim: paraISO(fimMes) };
+  }
+  // personalizado
+  return { inicio: personalizado.inicio || "", fim: personalizado.fim || "" };
+}
