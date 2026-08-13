@@ -12,6 +12,7 @@ export function iniciarPaginaValentina(usuario) {
     rotuloDescricao: "Descrição",
     containerId: "valentina-container",
     usuario,
+    tituloPlanilha: "Valentina",
   });
   planilha.iniciar();
   return planilha;
