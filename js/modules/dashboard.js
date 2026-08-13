@@ -72,9 +72,10 @@ export function iniciarDashboard(usuario) {
         <div class="field" style="margin-bottom:0;">
           <label>Período do resumo</label>
           <div class="period-buttons" id="periodo-botoes">
+            <button type="button" data-periodo="todos" class="active">Todos</button>
             <button type="button" data-periodo="hoje">Hoje</button>
             <button type="button" data-periodo="semana">Semana</button>
-            <button type="button" data-periodo="mes" class="active">Mês</button>
+            <button type="button" data-periodo="mes">Mês</button>
             <button type="button" data-periodo="personalizado">Personalizado</button>
           </div>
         </div>
@@ -145,7 +146,7 @@ export function iniciarDashboard(usuario) {
   let fazenda = [];
   let lacerda = [];
   let valentina = [];
-  const estado = { periodo: "mes", inicioPersonalizado: hojeISO(), fimPersonalizado: hojeISO() };
+  const estado = { periodo: "todos", inicioPersonalizado: hojeISO(), fimPersonalizado: hojeISO() };
 
   function getRegistrosOrigem() {
     return [
@@ -316,8 +317,9 @@ export function iniciarDashboard(usuario) {
   }
 
   function rotuloPeriodoAtual() {
-    const labels = { hoje: "Hoje", semana: "Últimos 7 dias", mes: "Mês atual", personalizado: "Período personalizado" };
+    const labels = { todos: "Todos os lançamentos", hoje: "Hoje", semana: "Últimos 7 dias", mes: "Mês atual", personalizado: "Período personalizado" };
     const { inicio, fim } = getIntervaloAtual();
+    if (estado.periodo === "todos") return labels.todos;
     return `${labels[estado.periodo] || "Período"} (${formatarData(inicio)} até ${formatarData(fim)})`;
   }
 
