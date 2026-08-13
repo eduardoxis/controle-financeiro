@@ -47,5 +47,13 @@ service cloud.firestore {
       allow update: if ehAdm() || ehDono(resource);
       allow delete: if ehAdm() || ehDono(resource);
     }
+
+    // Planilha Valentina
+    match /valentina/{docId} {
+      allow read: if estaLogado();
+      allow create: if estaLogado();
+      allow update: if ehAdm() || ehDono(resource);
+      allow delete: if ehAdm() || ehDono(resource);
+    }
   }
 }
