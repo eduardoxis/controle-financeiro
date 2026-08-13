@@ -69,3 +69,30 @@
   font-size: 24px;
   margin: 0 auto 16px;
 }
+
+/* ===== Histórico de alterações (versões anteriores de um lançamento) ===== */
+.historico-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.historico-item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background: var(--color-bg);
+}
+.historico-item-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.historico-item-dados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--color-text);
+}
