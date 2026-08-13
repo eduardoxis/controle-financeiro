@@ -3,7 +3,7 @@
 // Reaproveitado por fazenda.js e lacerda.js (evita duplicação de código)
 // ============================================
 
-import { escutarColecao, adicionarRegistro, atualizarRegistro, excluirRegistro } from "../firebase/firestore.js";
+import { escutarColecao, adicionarRegistro, atualizarRegistro, excluirRegistro, registrarAuditoria } from "../firebase/firestore.js";
 import { calcularTotal, filtrarRegistros, ordenarRegistros, paginar, totalPaginas } from "./calculations.js";
 import { formatarMoeda, formatarData, hojeISO, parseValorMoeda } from "../utils/format.js";
 import { validarRegistro } from "../utils/validation.js";
@@ -17,6 +17,7 @@ const ICONE_LIXEIRA = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" h
 const ICONE_EDITAR = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>`;
 const ICONE_SALVAR = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.415l-7.5 7.5a1 1 0 01-1.414 0l-3.5-3.5a1 1 0 111.414-1.415L8.5 12.086l6.79-6.795a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>`;
 const ICONE_CANCELAR = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>`;
+const ICONE_HISTORICO = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M10 2a8 8 0 100 16 8 8 0 000-16zM8.75 5.75a.75.75 0 011.5 0v3.9l3.02 1.744a.75.75 0 11-.75 1.299l-3.4-1.963a.75.75 0 01-.37-.649v-4.33z" clip-rule="evenodd"/></svg>`;
 
 /**
  * Cria um controlador completo de planilha (mini Excel).
@@ -28,6 +29,7 @@ const ICONE_CANCELAR = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" 
  * @param {string} config.containerId - id do elemento onde a planilha será renderizada
  * @param {object} config.usuario - { uid, perfil } usuário logado
  * @param {number} [config.itensPorPagina]
+ * @param {string} [config.tituloPlanilha] - nome amigável usado no log de auditoria
  */
 export function criarPlanilha(config) {
   const {
@@ -37,6 +39,7 @@ export function criarPlanilha(config) {
     containerId,
     usuario,
     itensPorPagina = 10,
+    tituloPlanilha = colecao,
   } = config;
 
   const estado = {
@@ -248,6 +251,9 @@ export function criarPlanilha(config) {
                 ${r.comprovantes?.length
                   ? `<button class="btn-ver-comprovantes" type="button" data-ver-comprovantes="${r.id}" title="Ver comprovante(s)">${ICONE_FOTO} ${r.comprovantes.length}</button>`
                   : ""}
+                ${r.historico?.length
+                  ? `<button class="btn-icon" type="button" data-ver-historico="${r.id}" title="Ver histórico de alterações">${ICONE_HISTORICO}</button>`
+                  : ""}
                 <button class="btn-icon" disabled title="Editar">${ICONE_EDITAR}</button>
                 <button class="btn-icon" disabled title="Excluir">${ICONE_LIXEIRA}</button>
               </div>
@@ -264,6 +270,9 @@ export function criarPlanilha(config) {
               <button class="btn-foto-row" type="button" title="Anexar comprovante" data-fotos="${r.id}">
                 ${ICONE_FOTO}<span class="foto-badge" ${r.comprovantes?.length ? "" : "hidden"}>${r.comprovantes?.length || 0}</span>
               </button>
+              ${r.historico?.length
+                ? `<button class="btn-icon" type="button" data-ver-historico="${r.id}" title="Ver histórico de alterações">${ICONE_HISTORICO}</button>`
+                : ""}
               <button class="btn-icon" title="Excluir" data-excluir="${r.id}">${ICONE_LIXEIRA}</button>
             </div>
           </td>
@@ -308,6 +317,10 @@ export function criarPlanilha(config) {
         const registro = estado.registros.find((r) => r.id === id);
         visualizarComprovantes(registro?.comprovantes || []);
       });
+      tr.querySelector(`[data-ver-historico="${id}"]`)?.addEventListener("click", () => {
+        const registro = estado.registros.find((r) => r.id === id);
+        abrirModalHistorico(registro);
+      });
     });
     tbody.querySelectorAll("[data-excluir]").forEach((btn) => {
       btn.addEventListener("click", () => excluirComConfirmacao(btn.dataset.excluir));
@@ -347,7 +360,16 @@ export function criarPlanilha(config) {
 
     try {
       estado.salvando.add("nova");
-      await adicionarRegistro(colecao, dados, usuario.uid);
+      const ref = await adicionarRegistro(colecao, dados, usuario.uid);
+      registrarAuditoria({
+        colecao,
+        docId: ref.id,
+        planilha: tituloPlanilha,
+        acao: "criar",
+        uidUsuario: usuario.uid,
+        nomeUsuario: usuario.perfil?.nome || "Usuário",
+        depois: dados,
+      }).catch((e) => console.error("Falha ao registrar auditoria:", e));
       toast("Registro adicionado com sucesso!", "success");
       estado.linhaNova = null;
     } catch (erro) {
@@ -381,10 +403,28 @@ export function criarPlanilha(config) {
     }
 
     const dados = { data, [campoDescricao]: descricao, valor };
+    const antes = { data: registro.data, [campoDescricao]: registro[campoDescricao] || "", valor: Number(registro.valor) || 0 };
 
     try {
       estado.salvando.add(id);
-      await atualizarRegistro(colecao, id, dados);
+      const versaoAnterior = {
+        ...antes,
+        editadoPor: usuario.perfil?.nome || "Usuário",
+        editadoEm: new Date().toISOString(),
+      };
+      const historico = [...(registro.historico || []), versaoAnterior];
+      await atualizarRegistro(colecao, id, { ...dados, historico });
+      registro.historico = historico;
+      registrarAuditoria({
+        colecao,
+        docId: id,
+        planilha: tituloPlanilha,
+        acao: "editar",
+        uidUsuario: usuario.uid,
+        nomeUsuario: usuario.perfil?.nome || "Usuário",
+        antes,
+        depois: dados,
+      }).catch((e) => console.error("Falha ao registrar auditoria:", e));
       toast("Registro atualizado com sucesso!", "success");
     } catch (erro) {
       console.error(erro);
@@ -566,6 +606,42 @@ export function criarPlanilha(config) {
     });
   }
 
+  function abrirModalHistorico(registro) {
+    if (!registro) return;
+    const historico = [...(registro.historico || [])].reverse(); // mais recente primeiro
+    const backdrop = abrirModal(`
+      <div class="modal-header">
+        <h3>Histórico de alterações</h3>
+        <button class="modal-close-btn" data-fechar>✕</button>
+      </div>
+      <div class="modal-body">
+        ${historico.length
+          ? `<div class="historico-lista">
+              ${historico
+                .map(
+                  (v) => `
+                <div class="historico-item">
+                  <div class="historico-item-topo">
+                    <span class="badge badge-warning">Versão anterior</span>
+                    <span class="text-muted" style="font-size:12px;">${new Date(v.editadoEm).toLocaleString("pt-BR")} · ${escapeHtml(v.editadoPor || "Usuário")}</span>
+                  </div>
+                  <div class="historico-item-dados">
+                    <span><strong>Data:</strong> ${formatarData(v.data)}</span>
+                    <span><strong>${rotuloDescricao}:</strong> ${escapeHtml(v[campoDescricao] || "-")}</span>
+                    <span><strong>Valor:</strong> ${formatarMoeda(v.valor)}</span>
+                  </div>
+                </div>`
+                )
+                .join("")}
+            </div>`
+          : `<p class="empty-state">Nenhuma alteração registrada ainda.</p>`}
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-fechar>Fechar</button>
+      </div>`);
+    backdrop.querySelectorAll("[data-fechar]").forEach((btn) => btn.addEventListener("click", () => fecharModal(backdrop)));
+  }
+
   async function excluirComConfirmacao(id) {
     const ok = await confirmar({
       titulo: "Excluir registro",
@@ -573,10 +649,22 @@ export function criarPlanilha(config) {
       textoConfirmar: "Excluir",
     });
     if (!ok) return;
+    const registro = estado.registros.find((r) => r.id === id);
     try {
       loading(true);
       await excluirRegistro(colecao, id);
       loading(false);
+      if (registro) {
+        registrarAuditoria({
+          colecao,
+          docId: id,
+          planilha: tituloPlanilha,
+          acao: "excluir",
+          uidUsuario: usuario.uid,
+          nomeUsuario: usuario.perfil?.nome || "Usuário",
+          antes: { data: registro.data, [campoDescricao]: registro[campoDescricao] || "", valor: Number(registro.valor) || 0 },
+        }).catch((e) => console.error("Falha ao registrar auditoria:", e));
+      }
       toast("Registro excluído.", "success");
     } catch (erro) {
       loading(false);
