@@ -62,3 +62,64 @@
 @media (max-width: 400px) {
   .stats-grid { grid-template-columns: 1fr; }
 }
+
+/* ============================================
+   IMPRESSÃO - Relatório consolidado (Dashboard)
+   O conteúdo é montado dinamicamente em #relatorio-impressao
+   e só fica visível quando a página é impressa (Ctrl+P / Salvar PDF).
+   ============================================ */
+#relatorio-impressao {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #relatorio-impressao,
+  #relatorio-impressao * {
+    visibility: visible;
+  }
+  #relatorio-impressao {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 24px;
+    color: #000;
+  }
+  #relatorio-impressao h1 {
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+  #relatorio-impressao p {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .relatorio-resumo,
+  .relatorio-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    font-size: 12px;
+  }
+  .relatorio-resumo td,
+  .relatorio-tabela th,
+  .relatorio-tabela td {
+    border: 1px solid #999;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .relatorio-resumo td:last-child,
+  .relatorio-tabela td:last-child {
+    text-align: right;
+  }
+  .relatorio-total td {
+    font-weight: 700;
+    background: #eee;
+  }
+  .relatorio-tabela thead {
+    background: #eee;
+  }
+}
