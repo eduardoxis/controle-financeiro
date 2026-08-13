@@ -8,6 +8,9 @@ import {
   createUserWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import {
   doc,
@@ -18,8 +21,11 @@ import {
 
 /**
  * Realiza login com e-mail e senha.
+ * manterLogado: true = sessão persiste após fechar o navegador (padrão).
+ * false = sessão é limpa ao fechar o navegador/aba.
  */
-export async function login(email, senha) {
+export async function login(email, senha, manterLogado = true) {
+  await setPersistence(auth, manterLogado ? browserLocalPersistence : browserSessionPersistence);
   const cred = await signInWithEmailAndPassword(auth, email, senha);
   return cred.user;
 }
