@@ -7,6 +7,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   setPersistence,
   browserLocalPersistence,
@@ -51,6 +52,11 @@ export async function cadastrarUsuario(email, senha, nome, cargo = "user") {
  */
 export async function logout() {
   await signOut(auth);
+}
+
+export async function enviarRedefinicaoSenha(email) {
+  auth.languageCode = "pt-BR";
+  await sendPasswordResetEmail(auth, email);
 }
 
 /**

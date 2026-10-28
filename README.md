@@ -1,5 +1,15 @@
 # Controle Financeiro
 
+## Revisão: senhas na tela Usuários
+
+- Em **Usuários > Novo usuário**, o botão de olho mostra ou oculta a senha provisória digitada.
+- Na lista de usuários, **Redefinir senha > Enviar link** solicita ao Firebase um e-mail para o usuário escolher uma nova senha. Cancelar não envia a solicitação.
+- As senhas existentes não são exibidas nem gravadas no Firestore. A redefinição usa o fluxo oficial do Firebase Authentication.
+- Para conferir, entre como administrador, teste o olho no cadastro e solicite a redefinição para uma conta de teste sua. Confira o e-mail (inclusive spam), abra o link, escolha a senha e teste o login com ela.
+- O envio real depende do Firebase Authentication e de sua configuração de e-mails. Os testes locais simulam o envio para não disparar mensagens reais.
+
+Esta pasta foi extraída de um ZIP e não inclui a pasta `.git`. Para atualizar um repositório existente, copie os arquivos alterados para a sua cópia Git antes de preparar commit ou push.
+
 Sistema de gestão financeira full stack, feito com **HTML5, CSS3 e JavaScript puro (Vanilla JS)**, usando **Firebase** (Authentication + Firestore) como backend e pronto para deploy na **Vercel**. Sem frameworks, sem bibliotecas pesadas.
 
 Duas planilhas independentes ("mini Excel" online):
