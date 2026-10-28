@@ -72,7 +72,7 @@ export function iniciarBackup(usuario) {
     try{await servico.finalizar(ref,rel);}catch(e){rel.status='Concluído com avisos';rel.aviso='Não foi possível atualizar o histórico: '+erro(e);}
     status(JSON.stringify(rel));q('[data-opcoes]').hidden=true;selecionado=null;
   });
-  q('[data-excel]').onclick=()=>executar('Exportando Excel',async()=>{const contagens=await servico.exportarExcel(categorias(),progresso);status('Excel gerado com os dados do servidor: '+Object.entries(contagens).map(([n,c])=>servico.CATEGORIAS[n]+': '+c+' registros').join('; '));});
+  q('[data-excel]').onclick=()=>executar('Exportando Excel',async()=>{const contagens=await servico.exportarExcel(categorias(),progresso);status('Excel preparado. Se o download não iniciou, clique em Baixar Excel preparado abaixo. Dados do servidor: '+Object.entries(contagens).map(([n,c])=>servico.CATEGORIAS[n]+': '+c+' registros').join('; '));});
   q('[data-relatorio]').onclick=()=>servico.baixar(ultimoRelatorio,'relatorio-restauracao');
   q('[data-salvar]').onclick=()=>executar('Salvando preferências',async()=>{await servico.preferencia(q('[data-dias]').value);status('Preferência salva.');});
   atualizar();
@@ -80,5 +80,4 @@ export function iniciarBackup(usuario) {
 }
 export function iniciarConfiguracoes(usuario){const c=document.getElementById('configuracoes-container');c.innerHTML=usuario.perfil?.cargo==='adm'?'<a class="card backup-atalho" href="#backup"><span aria-hidden="true">↻</span><div><h2>Backup e Restauração</h2><p>Crie cópias, recupere dados e acompanhe o histórico.</p></div></a>':'<p>Configurações administrativas restritas.</p>';return {destruir(){}};}
 export async function avisoBackup(usuario){if(usuario.perfil?.cargo!=='adm')return;try{const dias=await servico.preferencia();if(!dias)return;const eventos=await servico.historico(),ultimo=eventos.find(e=>['Completo','Personalizado'].includes(e.tipo)&&e.status==='Concluído');if(!ultimo||Date.now()-Date.parse(ultimo.inicio)>dias*86400000){const div=document.createElement('div');div.className='backup-aviso';div.innerHTML='<span>Está na hora de criar uma nova cópia de segurança.</span> <a class="btn btn-secondary" href="#backup">Fazer backup agora</a>';document.querySelector('.page-content').prepend(div);}}catch{/* A tela de backup exibe erros de permissão/configuração. */}}
-
 

@@ -5,8 +5,17 @@ import { CATEGORIAS, codificar, canonico, hash, validar } from './formato.js';
 import { montarExcel } from './excel.js';
 export async function exportarExcel(nomes, progresso) {
   if (!globalThis.XLSX) throw Error('A biblioteca Excel não carregou. Confira a conexão e recarregue a página.');
-  const arquivo = await gerar(nomes, progresso);
-  const dados = await validar(arquivo, app.options.projectId, sdk, db);
+  await administrador();
+  if (!nomes.length || nomes.some(n=>!Object.hasOwn(CATEGORIAS,n))) throw Error('Selecione categorias válidas.');
+  const dados={}, quantidades={};
+  for (const nome of nomes) {
+    dados[nome]=await ler(nome,progresso);
+    // Excel não precisa gerar e revalidar um segundo backup JSON na memória.
+    dados[nome].forEach(r=>codificar(r.dados,sdk));
+    quantidades[nome]=dados[nome].length;
+  }
+  const total=Object.values(quantidades).reduce((a,b)=>a+b,0);
+  progresso({etapa:'Montando as abas do Excel',processados:total,total});
   const categorias = Object.fromEntries(Object.entries(dados).map(([nome,registros])=>[nome,{titulo:nome==='auditoria'?'Auditoria':CATEGORIAS[nome],registros}]));
   const wb = montarExcel(categorias, globalThis.XLSX);
   // Confere a quantidade gravada em cada aba antes de disponibilizar o arquivo.
@@ -15,15 +24,30 @@ export async function exportarExcel(nomes, progresso) {
     const linhas=globalThis.XLSX.utils.sheet_to_json(wb.Sheets[titulo],{header:1,blankrows:false});
     if(linhas.length-1!==dados[nome].length)throw Error('A conferência de registros do Excel falhou. Nenhum arquivo foi baixado.');
   }
-  globalThis.XLSX.writeFile(wb,'financeiro-'+new Date().toISOString().replace(/[:.]/g,'-')+'.xlsx');
-  return arquivo.quantidades;
+  progresso({etapa:'Preparando o download do Excel',processados:total,total});
+  const bytes=globalThis.XLSX.write(wb,{bookType:'xlsx',type:'array',compression:true});
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const link=document.createElement('a');
+  link.href=url;link.download='financeiro-'+new Date().toISOString().replace(/[:.]/g,'-')+'.xlsx';
+  link.textContent='Baixar Excel preparado';link.className='btn btn-primary';
+  // Um link visível permite repetir o download caso o navegador bloqueie o clique automático.
+  const antigo=document.querySelector('[data-download-excel]');
+  if(antigo){URL.revokeObjectURL(antigo.href);antigo.remove();}
+  link.dataset.downloadExcel='true';document.querySelector('[data-status]').after(link);
+  link.click();
+  return quantidades;
 }
 export { CATEGORIAS };
 const controle = sdk.doc(db,'backupControle','operacao');
+export async function comPrazo(promessa, etapa, prazo=30000) {
+  let timer;
+  try { return await Promise.race([promessa,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Tempo limite em '+etapa+'. Confira a conexão e tente novamente. Nenhum arquivo incompleto foi baixado.')),prazo);})]); }
+  finally { clearTimeout(timer); }
+}
 export async function administrador() {
   const user = auth.currentUser;
   if (!user) throw Error('Entre novamente como administrador.');
-  const perfil = await sdk.getDocFromServer(sdk.doc(db,'users',user.uid));
+  const perfil = await comPrazo(sdk.getDocFromServer(sdk.doc(db,'users',user.uid)),'verificação do administrador');
   if (perfil.data()?.cargo !== 'adm') throw Error('Permissão administrativa necessária.');
   return user;
 }
@@ -37,7 +61,8 @@ export async function ler(nome, progresso = ()=>{}) {
   while(true) {
     const partes=[sdk.orderBy(sdk.documentId()),sdk.limit(200)];
     if(cursor) partes.push(sdk.startAfter(cursor));
-    const pagina=await sdk.getDocsFromServer(sdk.query(sdk.collection(db,nome),...partes));
+    progresso({etapa:'Consultando '+CATEGORIAS[nome]+' no servidor',processados:registros.length,total:null});
+    const pagina=await comPrazo(sdk.getDocsFromServer(sdk.query(sdk.collection(db,nome),...partes)),'leitura de '+CATEGORIAS[nome]);
     registros.push(...pagina.docs.map(d=>({id:d.id,dados:d.data()})));
     progresso({etapa:'Lendo '+CATEGORIAS[nome],processados:registros.length,total:null});
     if(pagina.size<200) break;
@@ -107,7 +132,7 @@ export async function historico() {
   await administrador();let cursor;const tudo=[];
   while(true) {
     const args=[sdk.orderBy('inicio','desc'),sdk.limit(100)];if(cursor)args.push(sdk.startAfter(cursor));
-    const page=await sdk.getDocsFromServer(sdk.query(sdk.collection(db,'backupHistorico'),...args));
+    const page=await comPrazo(sdk.getDocsFromServer(sdk.query(sdk.collection(db,'backupHistorico'),...args)),'consulta do histórico');
     tudo.push(...page.docs.map(d=>({id:d.id,...d.data()})));if(page.size<100)break;cursor=page.docs.at(-1);
   }
   return tudo;

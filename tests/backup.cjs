@@ -9,7 +9,7 @@ const store=new Map(),db={},app={options:{projectId:'test'}},auth={currentUser:{
 const snap=(path)=>({exists:()=>store.has(path),data:()=>store.get(path)});
 let pages=0,fail=false;
 const sdk={Timestamp,GeoPoint,Bytes,DocumentReference,doc:(_,a,b)=>new DocumentReference(b?a+'/'+b:a),getDocFromServer:async ref=>snap(ref.path),collection:(_,name)=>name,documentId:()=> '__name__',orderBy:(x)=>({order:x}),limit:n=>({limit:n}),startAfter:c=>({cursor:c.id}),query:(name,...args)=>({name,args}),getDocsFromServer:async q=>{if(fail)throw Error('offline');pages++;const cursor=q.args.find(x=>x.cursor)?.cursor,limit=q.args.find(x=>x.limit).limit;const arr=[...store].filter(([p])=>p.startsWith(q.name+'/')).sort(([a],[b])=>a.localeCompare(b)).map(([p,v])=>({id:p.split('/')[1],data:()=>v})).filter(x=>!cursor||x.id>cursor).slice(0,limit);return{docs:arr,size:arr.length};},runTransaction:async(_,fn)=>{if(fail)throw Error('offline');const writes=[];const t={get:async ref=>snap(ref.path),set:(ref,v)=>writes.push(()=>store.set(ref.path,v)),update:(ref,v)=>writes.push(()=>store.set(ref.path,{...store.get(ref.path),...v})),delete:ref=>writes.push(()=>store.delete(ref.path))};const r=await fn(t);writes.forEach(f=>f());return r;},addDoc:async(name,v)=>{const ref=new DocumentReference(name+'/'+store.size);store.set(ref.path,v);return ref;},updateDoc:async(ref,v)=>store.set(ref.path,{...store.get(ref.path),...v}),setDoc:async(ref,v)=>store.set(ref.path,v)};
-const ctx=vm.createContext({sdk,db,app,auth,crypto:webcrypto,TextEncoder,console,EmailAuthProvider:{},reauthenticateWithCredential(){}});
+const ctx=vm.createContext({sdk,db,app,auth,crypto:webcrypto,TextEncoder,console,setTimeout,clearTimeout,EmailAuthProvider:{},reauthenticateWithCredential(){}});
 vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../js/services/backup/formato.js'),'utf8').replace(/export /g,''),ctx);
 vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../js/services/backup/operacoes.js'),'utf8').replace(/^import .*;$/gm,'').replace(/^export \{.*;$/gm,'').replace(/export /g,''),ctx);
 const run=s=>vm.runInContext(s,ctx);
@@ -41,5 +41,6 @@ ctx.plano=await run("planejar({valentina:parcial.map(p=>({id:p.id,dados:p.depois
 check(await run('preferencia(7)'),7);
 console.log(checks+' verificações passaram. Banco isolado em memória; nenhuma conexão com produção.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
