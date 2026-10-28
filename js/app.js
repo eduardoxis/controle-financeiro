@@ -12,8 +12,11 @@ import { iniciarPaginaUsuarios } from "./modules/users.js";
 import { iniciarPaginaAuditoria } from "./modules/auditoria.js";
 import { iniciais } from "./utils/format.js";
 import { toast } from "./services/ui.js";
+import { iniciarBackup, iniciarConfiguracoes, avisoBackup } from "./modules/backup.js";
 
 const PAGINAS = {
+  configuracoes: { titulo: "Configurações", iniciar: iniciarConfiguracoes },
+  backup: { titulo: "Backup", iniciar: iniciarBackup, somenteAdm: true },
   dashboard: { titulo: "Dashboard", iniciar: iniciarDashboard },
   fazenda: { titulo: "Fazenda Boa Vista", iniciar: iniciarPaginaFazenda },
   lacerda: { titulo: "Lacerda", iniciar: iniciarPaginaLacerda },
@@ -32,6 +35,7 @@ observarAuth((user, perfil) => {
   }
   usuarioAtual = { uid: user.uid, perfil };
   montarShellDashboard();
+  avisoBackup(usuarioAtual);
   navegar(location.hash.replace("#", "") || "dashboard");
 });
 

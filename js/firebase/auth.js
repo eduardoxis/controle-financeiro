@@ -2,12 +2,16 @@
 // auth.js - Funções de autenticação (Firebase Authentication)
 // ============================================
 
-import { auth, db } from "./firebase.js";
+import { auth, db, app } from "./firebase.js";
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
+  getAuth,
+  inMemoryPersistence,
+  deleteUser,
   onAuthStateChanged,
   setPersistence,
   browserLocalPersistence,
@@ -37,14 +41,20 @@ export async function login(email, senha, manterLogado = true) {
  * cargo: "adm" | "user"
  */
 export async function cadastrarUsuario(email, senha, nome, cargo = "user") {
-  const cred = await createUserWithEmailAndPassword(auth, email, senha);
-  await setDoc(doc(db, "users", cred.user.uid), {
+  // Uma instância isolada preserva a sessão do administrador que grava o perfil.
+  const cadastroApp = initializeApp(app.options, "cadastro-" + crypto.randomUUID());
+  const cadastroAuth = getAuth(cadastroApp);
+  try {
+  await setPersistence(cadastroAuth, inMemoryPersistence);
+  const cred = await createUserWithEmailAndPassword(cadastroAuth, email, senha);
+  try { await setDoc(doc(db, "users", cred.user.uid), {
     nome,
     email,
     cargo,
     criadoEm: serverTimestamp(),
-  });
+  }); } catch (erro) { await deleteUser(cred.user).catch(() => {}); throw erro; }
   return cred.user;
+  } finally { await deleteApp(cadastroApp); }
 }
 
 /**

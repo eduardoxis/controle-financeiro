@@ -23,7 +23,7 @@ service cloud.firestore {
     // Perfis de usuário
     match /users/{userId} {
       allow read: if estaLogado();
-      allow create: if estaLogado(); // criação ocorre junto do cadastro (Authentication)
+      allow create: if ehAdm();
       // Somente ADM pode alterar cargo ou excluir usuários.
       // Um usuário comum só pode atualizar campos do próprio perfil, exceto "cargo".
       allow update: if ehAdm() ||
@@ -62,6 +62,27 @@ service cloud.firestore {
       allow create: if estaLogado();
       allow update: if false;
       allow delete: if false;
+    }
+
+    // Metadados administrativos; nenhum arquivo de backup é armazenado aqui.
+    match /backupHistorico/{id} {
+      allow read: if ehAdm();
+      allow create: if ehAdm() && request.resource.data.uid == request.auth.uid;
+      allow update: if ehAdm() && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid;
+      allow delete: if false;
+    }
+    match /backupPreferencias/{uid} {
+      allow read: if ehAdm() && request.auth.uid == uid;
+      allow create, update: if ehAdm() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['dias']) && request.resource.data.dias in [0, 7, 15, 30];
+    }
+    match /backupControle/{id} {
+      allow read: if ehAdm();
+      allow create: if ehAdm() && request.resource.data.uid == request.auth.uid;
+      allow update: if ehAdm() && request.resource.data.uid == request.auth.uid
+        && (resource.data.uid == request.auth.uid || resource.data.expira < request.time.toMillis());
+      allow delete: if ehAdm() && resource.data.uid == request.auth.uid;
     }
   }
 }

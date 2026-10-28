@@ -103,3 +103,49 @@ ControleFinanceiro/
 - **USER**: visualiza tudo, adiciona registros, só edita/exclui os próprios registros; não pode gerenciar usuários nem cargos.
 
 As regras de segurança do Firestore (`firestore.rules`) aplicam essas mesmas restrições no backend, então mesmo alterando o código do front-end um usuário comum não consegue burlar as permissões.
+
+## Backup
+
+A tela Backup (administrador) exporta as três planilhas, perfis e auditoria do servidor para JSON. Exige conexão; se qualquer coleção falhar, nenhum arquivo parcial é gerado. Datas e identificadores são preservados. As coleções são lidas sequencialmente: prefira gerar a cópia sem outros usuários alterando dados naquele momento.
+
+A recuperação aceita arquivos deste formato e projeto, de até 20 MB. Valida todo o arquivo antes de gravar e recupera apenas lançamentos ausentes, em transações individuais. Não substitui lançamentos existentes, não apaga dados e não restaura perfis, auditoria ou contas do Firebase Authentication. Em caso de falha, o progresso parcial é informado; repetir o arquivo preserva os documentos já recuperados. Não é um backup completo da infraestrutura Firebase ou das contas/senhas.
+
+Para conferir, use um ambiente de teste: baixe o JSON, recupere-o sem apagar registros (todos devem ser preservados), remova um lançamento de teste e recupere novamente (somente ele deve voltar). Teste também um JSON inválido e conexão indisponível. Não exclua dados reais para testar.
+
+## Backup e Restauração — formato 2
+
+Acesse **Configurações > Backup e Restauração** como administrador. Esta implementação substitui o backup simples anterior.
+
+### Antes de usar
+
+1. Publique `firestore.rules` no Console do Firebase > Firestore Database > Regras. Enviar ao GitHub não publica regras do banco. Alternativamente, com Firebase CLI já configurado: `firebase deploy --only firestore:rules --project controle-financeiro-2e6f6`.
+2. Valide em um projeto Firebase separado de testes, com administrador e dados descartáveis. Não teste exclusões na produção.
+3. O primeiro administrador continua sendo criado manualmente pelo Console. Novos perfis agora só podem ser criados por administrador. O cadastro usa uma instância temporária de autenticação para não trocar a sessão de quem administra.
+
+### Escopo e segurança
+
+- Backup completo ou personalizado: Fazenda Boa Vista, Lacerda, Valentina e auditoria. Contas, perfis de acesso, senhas, tokens e configurações secretas não são exportados. Auditoria é somente exportável por ser imutável.
+- Histórico em `backupHistorico`, preferências por administrador em `backupPreferencias` e trava temporária em `backupControle`. São metadados administrativos protegidos pelas regras, sem arquivos na nuvem.
+- Formato 2 com SHA-256 sobre o conteúdo JSON canônico sem o campo `integridade`. Objetos têm chaves ordenadas; arrays preservam ordem. O hash detecta corrupção, não é uma assinatura contra alguém que consegue recalculá-lo. Use somente arquivos de origem confiável.
+- Timestamp (nanossegundos), GeoPoint, Bytes e referências às coleções existentes preservam seus tipos. Campos potencialmente secretos bloqueiam a exportação em vez de vazar dados. Outros tipos ou referências não suportados são rejeitados.
+- As leituras são paginadas de 200 em 200. A interface não inventa porcentagens durante o levantamento de registros; usa progresso indeterminado até conhecer o total. O limite de arquivo é 20 MB, incluindo a formatação JSON. Leituras e escritas consomem as quotas gratuitas normais.
+
+### Recuperação e substituição
+
+O arquivo é integralmente validado antes da prévia. Versões antigas sem SHA-256 são rejeitadas explicitamente; gere uma nova cópia versão 2. É possível selecionar as planilhas que serão restauradas.
+
+Mesclar preserva os IDs existentes, a menos que o administrador marque explicitamente a autorização de atualização. Substituir cria um plano com criações, atualizações e exclusões apenas nas planilhas selecionadas, gera backup preventivo validado, solicita confirmação do download, a palavra RESTAURAR e a senha administrativa.
+
+Cada escrita usa uma transação com conferência do estado lido na prévia e é seguida de leitura do servidor para conferir o resultado. A trava evita restaurações concorrentes por esta funcionalidade. Mudanças normais nas planilhas continuam possíveis: se um documento planejado tiver sido alterado, a operação é interrompida. Documentos criados por terceiros depois do plano não são excluídos. Prefira uma janela sem edição concorrente.
+
+Não há atomicidade global ou snapshot consistente entre coleções. Em falha parcial, o relatório informa etapa, quantidade aplicada e pendências. Baixe o relatório, analise o estado atual e gere um novo plano com o mesmo arquivo para retomar. Para desfazer uma substituição parcial, utilize o arquivo preventivo e gere um novo plano de substituição. Não há rollback automático. Não feche a aba durante a execução. Uma aba encerrada pode deixar o histórico em andamento; a trava expira em dois minutos.
+
+O navegador confirma que o download foi solicitado, não consegue garantir que o usuário guardou o arquivo em disco. Por isso a substituição exige confirmação manual de que o arquivo preventivo foi localizado. O backup preventivo precisa terminar, inclusive registrar o histórico, antes da substituição.
+
+Os lembretes de 7/15/30 dias aparecem ao acessar o painel administrativo, com preferência salva por administrador. Não há tarefas automáticas de servidor, Storage, Functions ou exigência de Blaze.
+
+### Validação realizada e pendente
+
+Execute `node tests/backup.cjs` na raiz do repositório. Os testes usam banco em memória e dublês do SDK, sem acesso à produção. Cobrem preservação de tipos, hash corrompido, origem incompatível, campos sensíveis, conflitos, mesclagem, substituição, coleções vazias, paginação de 1.001 registros, falha de rede, permissão, histórico e preferências. Sintaxe JavaScript e alterações foram verificadas. A interface foi exercitada em Chrome com serviços isolados, em 1440, 768 e 390 pixels, incluindo seleção de categorias e fluxo de geração sem dados reais.
+
+Pendente antes de liberar uso real: testes das regras em Firebase Emulator ou projeto de teste, round-trip com SDK real, download e conferência do preventivo, reautenticação real, retomada após falha parcial e atualização das planilhas via onSnapshot. O ambiente atual não tem Java para executar o Firestore Emulator. Não foi realizada nenhuma operação destrutiva no banco real nem publicação de regras. As telas existentes mantêm seus ouvintes em tempo real; ao navegar para uma planilha, os dados são consultados novamente.

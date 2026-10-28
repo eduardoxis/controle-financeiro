@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/table.css" />
   <link rel="stylesheet" href="css/modal.css" />
   <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/backup.css" />
   <!-- SheetJS (gratuito) para importação/exportação de Excel -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <!-- Chart.js (gratuito) para os gráficos do dashboard -->
@@ -97,6 +98,7 @@
       </header>
 
       <div class="page-content">
+        <div class="page-view hidden" id="view-backup"><div id="backup-container"></div></div>
         <div class="page-view" id="view-dashboard">
           <div class="page-header">
             <h1>Dashboard</h1>
@@ -150,9 +152,7 @@
             <h1>Configurações</h1>
             <p>Preferências do sistema.</p>
           </div>
-          <div class="card">
-            <p class="text-muted">Em breve novas configurações estarão disponíveis por aqui.</p>
-          </div>
+          <div id="configuracoes-container"></div>
         </div>
       </div>
     </div>
