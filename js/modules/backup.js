@@ -11,7 +11,7 @@ export function iniciarBackup(usuario) {
   <div class="backup-grid"><section class="card"><h2>Criar backup</h2><p>Gere uma cópia de segurança das informações do sistema para armazenar em um local seguro.</p>
   <div class="field"><label for="backup-tipo">Dados para backup</label><select class="input" id="backup-tipo"><option value="completo">Backup completo</option><option value="personalizado">Backup personalizado</option></select></div>
   <fieldset data-categorias><legend>Categorias</legend><label><input type="checkbox" data-todos checked> Selecionar todos</label>${Object.entries(servico.CATEGORIAS).map(([nome,titulo])=>`<label><input type="checkbox" value="${nome}" checked data-categoria> ${titulo}</label>`).join('')}</fieldset>
-  <p data-resumo></p><button class="btn btn-primary" data-criar>Criar backup agora</button></section>
+  <p data-resumo></p><button class="btn btn-primary" data-criar>Criar backup agora</button> <button class="btn btn-secondary" data-excel>Exportar Excel com dados</button><p>Excel é para consulta. Para restauração completa, utilize o backup JSON. Categorias sem registros terão somente cabeçalhos.</p></section>
   <section class="card"><h2>Restaurar backup</h2><p>Recupere informações do sistema a partir de um arquivo de backup criado anteriormente.</p>
   <label class="field" for="backup-arquivo">Selecionar arquivo de backup<input id="backup-arquivo" type="file" accept=".json,application/json"></label>
   <div data-previa></div><div data-opcoes hidden><fieldset data-restaurar-categorias><legend>Categorias para restaurar</legend></fieldset>
@@ -72,6 +72,7 @@ export function iniciarBackup(usuario) {
     try{await servico.finalizar(ref,rel);}catch(e){rel.status='Concluído com avisos';rel.aviso='Não foi possível atualizar o histórico: '+erro(e);}
     status(JSON.stringify(rel));q('[data-opcoes]').hidden=true;selecionado=null;
   });
+  q('[data-excel]').onclick=()=>executar('Exportando Excel',async()=>{const contagens=await servico.exportarExcel(categorias(),progresso);status('Excel gerado com os dados do servidor: '+Object.entries(contagens).map(([n,c])=>servico.CATEGORIAS[n]+': '+c+' registros').join('; '));});
   q('[data-relatorio]').onclick=()=>servico.baixar(ultimoRelatorio,'relatorio-restauracao');
   q('[data-salvar]').onclick=()=>executar('Salvando preferências',async()=>{await servico.preferencia(q('[data-dias]').value);status('Preferência salva.');});
   atualizar();
@@ -79,4 +80,5 @@ export function iniciarBackup(usuario) {
 }
 export function iniciarConfiguracoes(usuario){const c=document.getElementById('configuracoes-container');c.innerHTML=usuario.perfil?.cargo==='adm'?'<a class="card backup-atalho" href="#backup"><span aria-hidden="true">↻</span><div><h2>Backup e Restauração</h2><p>Crie cópias, recupere dados e acompanhe o histórico.</p></div></a>':'<p>Configurações administrativas restritas.</p>';return {destruir(){}};}
 export async function avisoBackup(usuario){if(usuario.perfil?.cargo!=='adm')return;try{const dias=await servico.preferencia();if(!dias)return;const eventos=await servico.historico(),ultimo=eventos.find(e=>['Completo','Personalizado'].includes(e.tipo)&&e.status==='Concluído');if(!ultimo||Date.now()-Date.parse(ultimo.inicio)>dias*86400000){const div=document.createElement('div');div.className='backup-aviso';div.innerHTML='<span>Está na hora de criar uma nova cópia de segurança.</span> <a class="btn btn-secondary" href="#backup">Fazer backup agora</a>';document.querySelector('.page-content').prepend(div);}}catch{/* A tela de backup exibe erros de permissão/configuração. */}}
+
 

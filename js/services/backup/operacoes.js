@@ -2,6 +2,22 @@ import { db, app, auth } from '../../firebase/firebase.js';
 import * as sdk from 'https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js';
 import { EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js';
 import { CATEGORIAS, codificar, canonico, hash, validar } from './formato.js';
+import { montarExcel } from './excel.js';
+export async function exportarExcel(nomes, progresso) {
+  if (!globalThis.XLSX) throw Error('A biblioteca Excel não carregou. Confira a conexão e recarregue a página.');
+  const arquivo = await gerar(nomes, progresso);
+  const dados = await validar(arquivo, app.options.projectId, sdk, db);
+  const categorias = Object.fromEntries(Object.entries(dados).map(([nome,registros])=>[nome,{titulo:nome==='auditoria'?'Auditoria':CATEGORIAS[nome],registros}]));
+  const wb = montarExcel(categorias, globalThis.XLSX);
+  // Confere a quantidade gravada em cada aba antes de disponibilizar o arquivo.
+  for (const nome of nomes) {
+    const titulo=categorias[nome].titulo.slice(0,31);
+    const linhas=globalThis.XLSX.utils.sheet_to_json(wb.Sheets[titulo],{header:1,blankrows:false});
+    if(linhas.length-1!==dados[nome].length)throw Error('A conferência de registros do Excel falhou. Nenhum arquivo foi baixado.');
+  }
+  globalThis.XLSX.writeFile(wb,'financeiro-'+new Date().toISOString().replace(/[:.]/g,'-')+'.xlsx');
+  return arquivo.quantidades;
+}
 export { CATEGORIAS };
 const controle = sdk.doc(db,'backupControle','operacao');
 export async function administrador() {
