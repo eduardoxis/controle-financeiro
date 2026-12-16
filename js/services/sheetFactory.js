@@ -9,7 +9,7 @@ import { formatarMoeda, formatarData, hojeISO, parseValorMoeda } from "../utils/
 import { validarRegistro } from "../utils/validation.js";
 import { toast, confirmar, loading, abrirModal, fecharModal } from "./ui.js";
 import { importarArquivo } from "../modules/import.js";
-import { exportarRegistrosExcel, exportarRegistrosCSV } from "../modules/export.js";
+import { exportarRegistrosExcel, exportarRegistrosCSV, exportarRegistrosPDF } from "../modules/export.js";
 
 // Ícones SVG (substituem os emojis nos botões de ação)
 const ICONE_FOTO = `<svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-1.586a1 1 0 01-.707-.293l-.828-.828A2 2 0 0011.465 3H8.535a2 2 0 00-1.414.586l-.828.828A1 1 0 015.586 5H4zm6 3a3.25 3.25 0 110 6.5A3.25 3.25 0 0110 8z" clip-rule="evenodd"/></svg>`;
@@ -101,6 +101,7 @@ export function criarPlanilha(config) {
             <input type="file" id="${containerId}-input-import" accept=".xlsx,.xls,.csv" class="hidden" />
             <button class="btn btn-secondary btn-sm" id="${containerId}-btn-import">📥 Importar Excel</button>
             <button class="btn btn-secondary btn-sm" id="${containerId}-btn-export-xlsx">📤 Exportar Excel</button>
+            <button class="btn btn-secondary btn-sm" id="${containerId}-btn-export-pdf">Baixar PDF</button>
             <button class="btn btn-secondary btn-sm" id="${containerId}-btn-export-csv">📄 Exportar CSV</button>
             <button class="btn btn-primary btn-sm" id="${containerId}-btn-add">+ Adicionar</button>
           </div>
@@ -179,6 +180,9 @@ export function criarPlanilha(config) {
       e.target.value = "";
     });
 
+    $(`${containerId}-btn-export-pdf`).addEventListener("click", (e) => {
+      exportarRegistrosPDF(e.currentTarget, getRegistrosProcessados(), tituloPlanilha, campoDescricao, rotuloDescricao, colecao);
+    });
     $(`${containerId}-btn-export-xlsx`).addEventListener("click", () => {
       const colunas = { data: "Data", [campoDescricao]: rotuloDescricao, valor: "Valor" };
       exportarRegistrosExcel(getRegistrosProcessados(), colunas, `${colecao}.xlsx`);

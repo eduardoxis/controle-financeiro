@@ -5,7 +5,7 @@
 import { escutarColecao } from "../firebase/firestore.js";
 import { calcularTotal, filtrarPorPeriodo, calcularIntervaloPeriodo } from "../services/calculations.js";
 import { formatarMoeda, formatarData, hojeISO } from "../utils/format.js";
-import { exportarRegistrosExcel, exportarRegistrosCSV } from "./export.js";
+import { exportarRegistrosExcel, exportarRegistrosCSV, exportarRegistrosPDF } from "./export.js";
 import { toast } from "../services/ui.js";
 
 let unsubFazenda = null;
@@ -126,8 +126,9 @@ export function iniciarDashboard(usuario) {
         <h3>Lançamentos do período</h3>
         <div class="flex gap-8">
           <button class="btn btn-secondary btn-sm" id="btn-export-geral-xlsx">📤 Exportar Excel (geral)</button>
+          <button class="btn btn-secondary btn-sm" id="btn-export-geral-pdf">Baixar PDF</button>
           <button class="btn btn-secondary btn-sm" id="btn-export-geral-csv">📄 Exportar CSV (geral)</button>
-          <button class="btn btn-primary btn-sm" id="btn-imprimir-relatorio">🖨️ Imprimir / PDF</button>
+          <button class="btn btn-primary btn-sm" id="btn-imprimir-relatorio">🖨️ Imprimir</button>
         </div>
       </div>
       <div class="table-scroll">
@@ -307,6 +308,9 @@ export function iniciarDashboard(usuario) {
   function ligarEventosRelatorio() {
     const colunas = { origem: "Origem", data: "Data", desc: "Descrição", valor: "Valor" };
 
+    document.getElementById("btn-export-geral-pdf").addEventListener("click", (e) => {
+      exportarRegistrosPDF(e.currentTarget, getRegistrosDoPeriodo(), "Relatório geral", "desc", "Descrição", "controle-financeiro-geral", rotuloPeriodoAtual());
+    });
     document.getElementById("btn-export-geral-xlsx").addEventListener("click", () => {
       exportarRegistrosExcel(getRegistrosDoPeriodo(), colunas, "controle-financeiro-geral.xlsx");
     });

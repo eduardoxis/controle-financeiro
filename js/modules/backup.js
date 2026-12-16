@@ -11,7 +11,7 @@ export function iniciarBackup(usuario) {
   <div class="backup-grid"><section class="card"><h2>Criar backup</h2><p>Gere uma cópia de segurança das informações do sistema para armazenar em um local seguro.</p>
   <div class="field"><label for="backup-tipo">Dados para backup</label><select class="input" id="backup-tipo"><option value="completo">Backup completo</option><option value="personalizado">Backup personalizado</option></select></div>
   <fieldset data-categorias><legend>Categorias</legend><label><input type="checkbox" data-todos checked> Selecionar todos</label>${Object.entries(servico.CATEGORIAS).map(([nome,titulo])=>`<label><input type="checkbox" value="${nome}" checked data-categoria> ${titulo}</label>`).join('')}</fieldset>
-  <p data-resumo></p><button class="btn btn-primary" data-criar>Criar backup agora</button> <button class="btn btn-secondary" data-excel>Exportar Excel com dados</button><p>Excel é para consulta. Para restauração completa, utilize o backup JSON. Categorias sem registros terão somente cabeçalhos.</p></section>
+  <p data-resumo></p><button class="btn btn-primary" data-criar>Criar backup agora</button> <button class="btn btn-secondary" data-excel>Exportar Excel com dados</button><button class="btn btn-secondary" data-pdf>Baixar PDF</button><p>Excel e PDF são para consulta. O PDF mostra os lançamentos por categoria e os dados principais da auditoria. Para restauração completa, utilize o backup JSON.</p></section>
   <section class="card"><h2>Restaurar backup</h2><p>Recupere informações do sistema a partir de um arquivo de backup criado anteriormente.</p>
   <label class="field" for="backup-arquivo">Selecionar arquivo de backup<input id="backup-arquivo" type="file" accept=".json,application/json"></label>
   <div data-previa></div><div data-opcoes hidden><fieldset data-restaurar-categorias><legend>Categorias para restaurar</legend></fieldset>
@@ -71,6 +71,10 @@ export function iniciarBackup(usuario) {
     ultimoRelatorio=rel;q('[data-relatorio]').disabled=false;
     try{await servico.finalizar(ref,rel);}catch(e){rel.status='Concluído com avisos';rel.aviso='Não foi possível atualizar o histórico: '+erro(e);}
     status(JSON.stringify(rel));q('[data-opcoes]').hidden=true;selecionado=null;
+  });
+  q('[data-pdf]').onclick=()=>executar('Exportando PDF',async()=>{
+    const contagens=await servico.exportarPDF(categorias(),progresso);
+    status('Download do PDF solicitado. Registros por categoria: '+Object.entries(contagens).map(([n,c])=>servico.CATEGORIAS[n]+': '+c).join('; '));
   });
   q('[data-excel]').onclick=()=>executar('Exportando Excel',async()=>{const contagens=await servico.exportarExcel(categorias(),progresso);status('Excel preparado. Se o download não iniciou, clique em Baixar Excel preparado abaixo. Dados do servidor: '+Object.entries(contagens).map(([n,c])=>servico.CATEGORIAS[n]+': '+c+' registros').join('; '));});
   q('[data-relatorio]').onclick=()=>servico.baixar(ultimoRelatorio,'relatorio-restauracao');

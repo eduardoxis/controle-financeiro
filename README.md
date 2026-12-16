@@ -157,3 +157,9 @@ Em Backup e Restauração, o botão **Exportar Excel com dados** usa as categori
 Teste adicional: arquivo XLSX gerado e reaberto com a mesma biblioteca do projeto; conferidos registros, valores decimais, zero, datas, IDs, texto começando por sinal de igual (sem fórmula), aba vazia e total do resumo. O teste não consultou o banco real.
 
 Correção do download Excel: exportação independente do backup JSON, limite de espera de 30 segundos por consulta, identificação da categoria em leitura e link manual para repetir o download se o navegador bloquear o clique automático. A leitura continua buscando todas as páginas, sem substituir dados por planilhas vazias em caso de falha. Erros sobre canais de mensagens de extensões do navegador não identificam, sozinhos, uma falha do Firestore.
+
+### Relatórios em PDF
+
+O botão **Baixar PDF** gera um relatório A4 em paisagem. No painel, considera o período selecionado. Nas planilhas, considera todos os registros filtrados, na ordem da tela, inclusive os de outras páginas. Em Backup e Restauração, consulta as categorias selecionadas no servidor, sem os filtros das planilhas. Cada categoria começa em uma nova página. O PDF é para consulta e inclui os comprovantes em JPEG ou PNG ao final, com até seis fotos por página. O código entre colchetes na descrição identifica o lançamento de cada foto. Imagens ilegíveis são sinalizadas no PDF. Os metadados completos ficam no JSON. Use JSON para restauração.
+
+O navegador carrega pdf-lib 1.17.1 do jsDelivr sob demanda e monta o documento localmente. Para testar com Node 22.12 ou posterior, disponibilize pdf-lib 1.17.1 no ambiente de teste e execute `node tests/pdf.cjs`.

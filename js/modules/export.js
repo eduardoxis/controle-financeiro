@@ -1,3 +1,4 @@
+import { gerarPDF, baixarPDF, secaoPlanilha } from "../services/pdf.js";
 // ============================================
 // export.js - Exportação da planilha atual para Excel/CSV
 // ============================================
@@ -38,4 +39,21 @@ function montarLinha(registro, colunas) {
     linha[rotulo] = campo === "data" ? formatarData(registro[campo]) : registro[campo];
   }
   return linha;
+}
+
+export async function exportarRegistrosPDF(botao, registros, titulo, campo, rotulo, nome, periodo = "") {
+  if (!registros.length) return toast("Não há registros para exportar.", "warning");
+  const original = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = "Gerando PDF…";
+  try {
+    const secao = secaoPlanilha(registros, titulo, campo, rotulo);
+    baixarPDF(await gerarPDF([secao], periodo), nome);
+    toast("Download do PDF solicitado.", "success");
+  } catch (erro) {
+    toast(erro.message || "Falha ao gerar o PDF.", "error");
+  } finally {
+    botao.disabled = false;
+    botao.textContent = original;
+  }
 }

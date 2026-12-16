@@ -3,26 +3,44 @@ import * as sdk from 'https://www.gstatic.com/firebasejs/10.13.0/firebase-firest
 import { EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js';
 import { CATEGORIAS, codificar, canonico, hash, validar } from './formato.js';
 import { montarExcel } from './excel.js';
+import { gerarPDF, secoesBackup, baixarPDF } from '../pdf.js';
+
+export async function exportarPDF(nomes, progresso) {
+  const { categorias, quantidades, total } = await consultarCategorias(nomes, progresso);
+  progresso({etapa:'Montando o PDF', processados:total, total});
+  const bytes = await gerarPDF(secoesBackup(categorias));
+  baixarPDF(bytes, 'financeiro-' + new Date().toISOString().replace(/[:.]/g, '-'));
+  return quantidades;
+}
+
 export async function exportarExcel(nomes, progresso) {
   if (!globalThis.XLSX) throw Error('A biblioteca Excel não carregou. Confira a conexão e recarregue a página.');
+  const { categorias, quantidades, total } = await consultarCategorias(nomes, progresso);
+  progresso({etapa:'Montando as abas do Excel',processados:total,total});
+  return baixarExcel(categorias, quantidades, total, progresso);
+}
+
+async function consultarCategorias(nomes, progresso) {
   await administrador();
   if (!nomes.length || nomes.some(n=>!Object.hasOwn(CATEGORIAS,n))) throw Error('Selecione categorias válidas.');
   const dados={}, quantidades={};
   for (const nome of nomes) {
     dados[nome]=await ler(nome,progresso);
-    // Excel não precisa gerar e revalidar um segundo backup JSON na memória.
     dados[nome].forEach(r=>codificar(r.dados,sdk));
     quantidades[nome]=dados[nome].length;
   }
   const total=Object.values(quantidades).reduce((a,b)=>a+b,0);
-  progresso({etapa:'Montando as abas do Excel',processados:total,total});
   const categorias = Object.fromEntries(Object.entries(dados).map(([nome,registros])=>[nome,{titulo:nome==='auditoria'?'Auditoria':CATEGORIAS[nome],registros}]));
+  return { categorias, quantidades, total };
+}
+
+function baixarExcel(categorias, quantidades, total, progresso) {
   const wb = montarExcel(categorias, globalThis.XLSX);
   // Confere a quantidade gravada em cada aba antes de disponibilizar o arquivo.
-  for (const nome of nomes) {
+  for (const nome of Object.keys(categorias)) {
     const titulo=categorias[nome].titulo.slice(0,31);
     const linhas=globalThis.XLSX.utils.sheet_to_json(wb.Sheets[titulo],{header:1,blankrows:false});
-    if(linhas.length-1!==dados[nome].length)throw Error('A conferência de registros do Excel falhou. Nenhum arquivo foi baixado.');
+    if(linhas.length-1!==quantidades[nome])throw Error('A conferência de registros do Excel falhou. Nenhum arquivo foi baixado.');
   }
   progresso({etapa:'Preparando o download do Excel',processados:total,total});
   const bytes=globalThis.XLSX.write(wb,{bookType:'xlsx',type:'array',compression:true});
